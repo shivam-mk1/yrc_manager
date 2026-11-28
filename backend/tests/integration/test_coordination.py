@@ -156,8 +156,8 @@ def test_terminal_requests_reject_coordination(coordination, status):
     with api["engine"].begin() as conn:
         conn.execute(text("""
             UPDATE blood_requests SET status=:status,cancellation_reason=CASE
-                WHEN :status='CANCELLED' THEN 'Synthetic cancellation' ELSE NULL END WHERE id=:id
-        """), {"id": request["id"], "status": status})
+                WHEN :is_cancelled THEN 'Synthetic cancellation' ELSE NULL END WHERE id=:id
+        """), {"status": status, "is_cancelled": status == "CANCELLED", "id": request["id"]})
     assert tag(api, request).status_code == 409
     assert api["client"].post(f'/api/v1/requests/{request["id"]}/participation',
                               headers=auth(api), json={}).status_code == 409

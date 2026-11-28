@@ -1,5 +1,20 @@
 # Backend CI validation
 
+## Latest Phase 3B run — terminal-request test setup failure
+
+User-supplied [run 46138244987](https://github.com/shivam-mk1/yrc_manager/actions/runs/46138244987)
+for `aacc213f8dc04f4825f23657a98475a74774c333` finished with **191 passed,
+3 failed, zero skipped**. Fresh migration 0004, HTTP smoke checks, Ruff and
+compilation passed. Only the three terminal-request parameter cases failed due
+to inconsistent PostgreSQL type inference for a repeated fixture bind parameter.
+
+The test-only correction separates the boolean `is_cancelled` from `status` and
+keeps all parameter cases/assertions. Production logic, dependencies, migrations
+and Phase 3A tests remain unchanged. Local required-test/Alembic/HTTP/Ruff retries
+are blocked by the current database/dependency setup; 74 unit tests and compilation
+passed. See phase3b-validation.md. No green replacement CI run is claimed; Phase 3B
+and subsequent increments remain gated.
+
 ## Verified Phase 3A baseline and current Phase 3B gate
 
 The user verified commit `4a0f9af26ba52603adc012e7d05d82139c071a64` and

@@ -1,5 +1,31 @@
 # Phase 3B validation — not complete
 
+## CI run 46138244987 and terminal-request fixture correction
+
+The user supplied the actual result of [run 46138244987](https://github.com/shivam-mk1/yrc_manager/actions/runs/46138244987)
+at commit `aacc213f8dc04f4825f23657a98475a74774c333`:
+**191 passed, 3 failed, zero skipped**. Fresh migration through 0004, HTTP smoke
+checks, Ruff and Python compilation all passed. The only failures were the three
+FULFILLED/CANCELLED/EXPIRED cases of `test_terminal_requests_reject_coordination`.
+Their fixture reused `:status` in assignment and comparison contexts, causing
+PostgreSQL bind-type inference to fail before the coordination assertions ran.
+
+The test setup now uses a separate boolean `:is_cancelled`, supplied as
+`status == "CANCELLED"`. All three parameter cases and their existing assertions
+remain intact. No production code, dependencies, migrations (including 0001–0003)
+or Phase 3A tests changed.
+
+Local retry: the focused test was attempted first, then the complete suite with
+`--require-integration`. Both stopped with exit 4 because YRC_TEST_DATABASE_URL is
+unset; no integration case was executed or counted as passed. The fresh Alembic
+and HTTP scripts were attempted but stopped on missing SQLAlchemy/pydantic-settings.
+Ruff is unavailable. Dependency installation still fails in this session. Python
+compilation and the separately runnable **74 unit tests passed**. These local
+limitations do not negate the supplied CI results or establish a green replacement run.
+
+A new fully green run is required before Phase 3B is complete or any next increment
+begins. Earlier local reports below are historical.
+
 ## Baseline and preservation
 
 The working tree was clean and HEAD exactly matched the user-verified baseline

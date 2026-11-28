@@ -1,0 +1,4 @@
+ERROR: Integration gate requires YRC_TEST_DATABASE_URL
+
+
+Exit status: 4

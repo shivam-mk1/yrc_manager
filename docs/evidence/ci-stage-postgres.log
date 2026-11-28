@@ -1,0 +1,5 @@
+2026-11-28 14:53:54.810 IST [5] LOG:  starting PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+2026-11-28 14:53:54.811 IST [5] LOG:  could not bind Unix address "/tmp/yrc-pg-validation.5NDKOe/.s.PGSQL.55432": Operation not permitted
+2026-11-28 14:53:54.811 IST [5] WARNING:  could not create Unix-domain socket in directory "/tmp/yrc-pg-validation.5NDKOe"
+2026-11-28 14:53:54.811 IST [5] FATAL:  could not create any Unix-domain sockets
+2026-11-28 14:53:54.811 IST [5] LOG:  database system is shut down

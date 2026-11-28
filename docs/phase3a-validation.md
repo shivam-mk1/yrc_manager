@@ -1,6 +1,16 @@
-# Phase 3A validation — implementation present, CI gate pending
+# Phase 3A validation — passed at verified baseline
 
-## Phase 3A CI result and pypdf helper correction
+## Verified passing result
+
+Commit `4a0f9af26ba52603adc012e7d05d82139c071a64`, user-verified
+[run 46135594486](https://github.com/shivam-mk1/yrc_manager/actions/runs/46135594486):
+**126 passed, zero skipped**, fresh PostgreSQL 16 migration through 0003, HTTP
+liveness/readiness 200, Ruff and compilation passed. The local HEAD matched this
+exact commit before Phase 3B work. This supersedes the failed run/local blockers
+below. Live Tesseract/S3 deployment acceptance is not implied. Phase 3B has a
+separate pending validation gate in phase3b-validation.md.
+
+## Historical Phase 3A CI result and pypdf helper correction
 
 The user supplied the actual result of [run 46134428687](https://github.com/shivam-mk1/yrc_manager/actions/runs/46134428687)
 for commit `b6f7c6d2f7820cbb1cedd1389678af5fac20a50c`:

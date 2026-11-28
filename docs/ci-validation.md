@@ -1,5 +1,24 @@
 # Backend CI validation
 
+## Verified Phase 3A baseline and current Phase 3B gate
+
+The user verified commit `4a0f9af26ba52603adc012e7d05d82139c071a64` and
+[run 46135594486](https://github.com/shivam-mk1/yrc_manager/actions/runs/46135594486):
+126 passed, zero skipped, fresh PostgreSQL 16 revision 0003, HTTP probes 200,
+Ruff and compilation passed. Local HEAD matches this supplied baseline.
+
+Phase 3B adds migration 0004 and new tests discovered by the same workflow. All
+existing Phase 3A assertions remain unchanged. The migration checker/readiness
+use the shared head constant. JUnit, migration, HTTP and resolved-dependency logs
+remain preserved. Ruff/compilation now each run after successful installation even
+if the test step fails, improving failure evidence without relaxing any gate.
+No new infrastructure or dependencies are required for SQL-only notifications.
+
+Phase 3B CI has not run from this session. See phase3b-validation.md; no next
+increment or commit while required local gates are blocked. Older reports below
+are historical and superseded by the verified Phase 3A result.
+
+
 ## Successful foundation run
 
 [GitHub Actions run 46131165670](https://github.com/shivam-mk1/yrc_manager/actions/runs/46131165670)

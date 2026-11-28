@@ -122,3 +122,23 @@ Default provider is disabled; it records FAILED/NOT_CONFIGURED. Extraction uses
 conservative labeled fields, word-confidence lower bounds and user review. It
 never invents missing values or declares a valid blood request. SQL leasing and
 fenced completion survive worker restarts; no in-memory-only background task.
+
+## Phase 3B — coordination
+
+[Design and transition matrix](phase3b-design.md) explain migration 0004 before
+implementation. It adds current-tag lifecycle/version fields while preserving immutable
+origin and original work timestamps, typed append-only request_activity, recipient
+notification/event linkage and explicit request.participate grants. Baselines 0001–0003
+are unchanged. Legacy rows remain; snapshots explicitly mark unknown original actions.
+
+Request-level locks serialize tags, re-tags, removal and self transitions. SQL enforces
+state/lifecycle and request/domain/Volunteer activation invariants, while services use
+Principal.can/manages_domain and authenticated identities. Activity, notification and
+manager audit share the business transaction. Removing a tag leaves actual work intact;
+removal retries cannot affect a newer tag generation. Request-specific participation
+access requires a current grant, domain and active work, and changes no donor permission.
+
+Notifications are PostgreSQL-only, recipient-scoped and use static non-sensitive text.
+Coordination notifications use NOT_REQUIRED for push; external delivery/outbox/credentials
+remain future infrastructure. No additional service or Python dependency is introduced.
+See [validation evidence and blockers](phase3b-validation.md) before advancing increments.

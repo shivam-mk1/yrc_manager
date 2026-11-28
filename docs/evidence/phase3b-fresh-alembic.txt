@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/home/appdev/Documents/workspace/flutter_apps/yrc/backend/scripts/check_fresh_database.py", line 7, in <module>
+    from sqlalchemy import create_engine, text
+ModuleNotFoundError: No module named 'sqlalchemy'
+
+Exit status: 1

@@ -1,0 +1,39 @@
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import Engine
+
+from yrc.core.db import get_engine
+from yrc.modules.access.dependencies import current_principal
+from yrc.modules.access.policy import Principal
+from yrc.modules.notifications import service
+from yrc.modules.notifications.contracts import Notification, NotificationPage, UnreadCount
+
+router = APIRouter(prefix="/notifications", tags=["In-app notifications"])
+Database = Annotated[Engine, Depends(get_engine)]
+Authenticated = Annotated[Principal, Depends(current_principal)]
+
+
+@router.get("", response_model=NotificationPage)
+def notifications(
+    actor: Authenticated, engine: Database,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    offset: Annotated[int, Query(ge=0)] = 0, unread_only: bool = False,
+):
+    return service.list_notifications(engine, actor, limit, offset, unread_only)
+
+
+@router.get("/unread-count", response_model=UnreadCount)
+def unread(actor: Authenticated, engine: Database):
+    return service.unread_count(engine, actor)
+
+
+@router.get("/{notification_id}", response_model=Notification)
+def notification(notification_id: UUID, actor: Authenticated, engine: Database):
+    return service.get_notification(engine, actor, notification_id)
+
+
+@router.patch("/{notification_id}/read", response_model=Notification)
+def read(notification_id: UUID, actor: Authenticated, engine: Database):
+    return service.mark_read(engine, actor, notification_id)

@@ -1,13 +1,13 @@
 # YRC KIIT — Blood Donation Management
 
 This repository contains the supplied references, the CI-validated backend
-foundation and Phase 3A blood-request backend implementation. Phase 3A awaits
-expanded PostgreSQL/CI validation. Later operational modules and Flutter remain on hold.
+foundation and verified Phase 3A blood-request backend. Phase 3B coordination and
+in-app notifications are implemented with validation pending. Later modules and Flutter remain on hold.
 
 Read [architecture and schema review](docs/architecture.md), the
 [development checklist](docs/checklist.md) and [API documentation](docs/api.md).
 The [PostgreSQL 16 GitHub Actions validation](docs/ci-validation.md) describes the
-workflow and the successful foundation run supplied by the user. Phase 3A needs a new run.
+workflow and verified Phase 3A run 46135594486 (126 passed, zero skipped). Phase 3B needs a new run.
 The supplied files under `app/` remain unchanged. The copied baseline migration
 is byte-identical to `app/yrc_kiit_schema.sql`.
 
@@ -22,6 +22,8 @@ is byte-identical to `app/yrc_kiit_schema.sql`.
 - Bootstrap/development seed commands, tests and local PostgreSQL Compose configuration.
 - Private requisition uploads, durable OCR processing, reviewed request creation,
   scoped document access, minimized request listings and request history (Phase 3A).
+- Versioned volunteer coordination, independent participation, safe activity history
+  and transactional in-app notifications (Phase 3B, validation pending).
 
 No public registration endpoint exists. Higher hierarchy does not automatically
 inherit grants. Coordinator has Domain Lead request-operation grants and goodies
@@ -69,8 +71,8 @@ Set `YRC_ENABLE_API_DOCS=true` locally to expose `/api/docs` and
 this checks the process, not database connectivity.
 
 Database readiness is `/health/ready`; it requires a reachable PostgreSQL database
-at migration revision `0003`, otherwise returns 503. Revision 0002 passed the
-foundation CI; revision 0003 is pending its own CI run.
+at migration revision `0004`, otherwise returns 503. Revision 0003 passed Phase 3A
+CI; revision 0004 requires its own validation run.
 
 ## Tests
 
@@ -105,8 +107,8 @@ pytest tests/integration --require-integration -ra
 The gate runs dependency consistency, Ruff, unit tests, PostgreSQL integration
 tests and an actual Uvicorn HTTP test over a temporary Unix socket. Integration
 tests use real PostgreSQL connections; TestClient-based cases are distinct from
-the separate real HTTP test. The original 42 integration cases passed in the
-foundation CI; the expanded Phase 3A suite has not passed yet. Collection is not execution.
+the separate real HTTP test. Phase 3A passed 45 unit and 81 integration tests in CI.
+Phase 3B expands the suite; its required database/HTTP checks remain pending.
 
 Docker is optional. An already-installed PostgreSQL server can be used with a
 disposable database and `YRC_TEST_DATABASE_URL`. For an allowed local Unix socket:
@@ -166,6 +168,8 @@ Never present those tables alone as working backup/recovery functionality.
 
 ## Next increment
 
-Validate Phase 3A migration 0003 and the expanded suite in GitHub Actions before
-starting Phase 3B. See [Phase 3A operations](docs/phase3a-operations.md) for private
-storage, worker/provider configuration and failure recovery. Flutter stays on hold.
+Validate Phase 3B migration 0004 and the expanded suite before the next increment.
+See [Phase 3B design](docs/phase3b-design.md) and [validation](docs/phase3b-validation.md).
+The API uses PostgreSQL alone for in-app notifications; no external push service is
+configured. [Phase 3A operations](docs/phase3a-operations.md) still covers storage/OCR.
+Donor matches, donations, goodies, external push and Flutter remain on hold.

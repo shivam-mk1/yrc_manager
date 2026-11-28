@@ -23,7 +23,7 @@ This validates foundation revision 0002, not Phase 3A.
 
 ## Phase 3A — blood request backend
 - [x] Preserve existing uncommitted .gitignore edit; review foundation/docs/migrations.
-- [ ] Independently compare successful run's head SHA (run metadata inaccessible).
+- [x] Current baseline matches user-verified commit 4a0f9af26ba52603adc012e7d05d82139c071a64.
 - [x] Forward migration 0003: verified slips, OCR leases and request/file integrity.
 - [x] Private local storage adapter and configurable optional S3 adapter.
 - [x] Bounded signature/MIME/extension/parser-validated requisition upload.
@@ -32,15 +32,34 @@ This validates foundation revision 0002, not Phase 3A.
 - [x] Minimized listings, scoped details/documents/OCR and safe request history.
 - [x] Unit/security and real-PostgreSQL integration test implementations.
 - [x] API and operations documentation.
-- [ ] Expanded PostgreSQL suite and fresh migration 0003 pass with zero skipped cases.
-- [ ] Successful Phase 3A GitHub Actions run and review of artifacts.
+- [x] Expanded PostgreSQL suite and fresh migration 0003 pass with zero skipped cases.
+- [x] User-verified Phase 3A CI run 46135594486: 126 passed, zero skipped; HTTP/Ruff/compile passed.
 - [ ] Configured real OCR/S3 deployment acceptance where those providers are used.
 
-Phase 3A is implemented but **not marked complete** until its CI gate passes.
-Do not proceed to Phase 3B or Flutter. See phase3a-validation.md.
+Phase 3A backend validation passed at the supplied commit/run. Live Tesseract and
+S3 deployment acceptance remain unchecked and are not implied by adapter tests.
+
+## Phase 3B — request volunteer coordination (CI gate pending)
+- [x] Inspect verified baseline, services, immutable migrations and working tree.
+- [x] Record origin/tag/work separation, scope and transition matrix before implementation.
+- [x] Forward migration 0004, preserving rows/origin/timestamps and append-only activity.
+- [x] Scoped manager tagging, versioned removal, participant listing and manager audit.
+- [x] Independent Volunteer self-join, acknowledge/decline, progress, withdrawal/rejoin.
+- [x] Request-specific participation access and scoped activity API.
+- [x] Transactional safe in-app notifications, own inbox/unread/read endpoints.
+- [x] 29 new unit cases and 39 real-PostgreSQL integration cases implemented.
+- [x] Offline PostgreSQL 16 DDL/legacy-backfill/state assertions (limited SQL evidence).
+- [x] API/architecture/operations and validation documentation.
+- [ ] Full Alembic fresh upgrade through 0004 via normal database connection.
+- [ ] Focused/full PostgreSQL integration and real HTTP smoke pass, zero skips.
+- [ ] Ruff execution passes (compilation/Flake8 currently pass).
+- [ ] Commit after all required local checks pass; push and inspect exact-SHA green CI.
+
+Phase 3B is not complete. No commit or next increment while required checks are blocked.
+See phase3b-validation.md.
 
 ## Phase 3 — operational APIs (increment order)
-- [ ] Private upload finalization, OCR jobs and manually reviewed blood requests.
+- [x] Private upload finalization, OCR jobs and manually reviewed blood requests (Phase 3A CI).
 - [ ] Scoped request views, tagging/removal, independent participation and activity.
 - [ ] Transactional in-app notifications, push adapter, outbox worker and retries.
 - [ ] Donor matches separately from completed Self/Arranged donations.

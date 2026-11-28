@@ -15,7 +15,9 @@ from yrc.core.errors import ServiceError
 from yrc.modules.audit.router import router as audit_router
 from yrc.modules.auth.router import router as auth_router
 from yrc.modules.files.router import router as files_router
+from yrc.modules.notifications.router import router as notifications_router
 from yrc.modules.ocr.router import router as ocr_router
+from yrc.modules.requests.coordination_router import router as coordination_router
 from yrc.modules.requests.router import router as requests_router
 from yrc.modules.users.router import router as users_router
 
@@ -32,7 +34,7 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(
         CORSMiddleware, allow_origins=settings.cors_origins,
-        allow_credentials=False, allow_methods=["GET", "POST", "PATCH", "PUT"],
+        allow_credentials=False, allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
@@ -93,4 +95,6 @@ def create_app() -> FastAPI:
     app.include_router(files_router, prefix="/api/v1")
     app.include_router(ocr_router, prefix="/api/v1")
     app.include_router(requests_router, prefix="/api/v1")
+    app.include_router(coordination_router, prefix="/api/v1")
+    app.include_router(notifications_router, prefix="/api/v1")
     return app

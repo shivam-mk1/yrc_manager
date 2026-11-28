@@ -1,0 +1,3 @@
+/home/appdev/Documents/workspace/flutter_apps/yrc/.venv/bin/python: No module named ruff
+
+Exit status: 1

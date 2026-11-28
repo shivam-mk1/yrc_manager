@@ -1,0 +1,16 @@
+
+PostgreSQL stand-alone backend 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+backend> backend> backend> backend> backend> 	 1: verification	(typeid = 25, len = -1, typmod = -1, byval = f)
+	----
+	 1: verification = "LEGACY_UPGRADE_SQL_OK"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	----
+backend> 	 1: verification	(typeid = 25, len = -1, typmod = -1, byval = f)
+	----
+	 1: verification = "COORDINATION_SQL_ASSERTIONS_OK"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	----
+backend> 	 1: verification	(typeid = 25, len = -1, typmod = -1, byval = f)
+	----
+	 1: verification = "ALL_SQL_0004_CHECKS_OK"	(typeid = 25, len = -1, typmod = -1, byval = f)
+	----
+backend> 2026-11-28 16:23:15.329 IST [17] LOG:  checkpoint starting: shutdown immediate
+2026-11-28 16:23:15.355 IST [17] LOG:  checkpoint complete: wrote 337 buffers (2.1%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.020 s, total=0.027 s; sync files=231, longest=0.001 s, average=0.001 s; distance=1773 kB, estimate=1773 kB; lsn=0/16AEB98, redo lsn=0/16AEB98

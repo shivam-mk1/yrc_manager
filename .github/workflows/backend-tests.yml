@@ -60,6 +60,7 @@ jobs:
           cache: pip
           cache-dependency-path: backend/pyproject.toml
       - name: Install declared dependencies in project virtual environment
+        id: dependencies
         working-directory: .
         run: |
           python -m venv .venv
@@ -80,11 +81,12 @@ jobs:
         run: |
           python -m pytest tests/unit tests/integration --require-integration -ra \
             --junitxml=ci-artifacts/test-results.xml 2>&1 | tee ci-artifacts/tests.log
-      - name: Lint and compile
-        if: ${{ !cancelled() && success() }}
-        run: |
-          python -m ruff check yrc tests migrations scripts
-          python -m compileall -q yrc tests migrations scripts
+      - name: Ruff
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: python -m ruff check yrc tests migrations scripts
+      - name: Compile Python
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: python -m compileall -q yrc tests migrations scripts
       - name: Preserve actual validation evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7

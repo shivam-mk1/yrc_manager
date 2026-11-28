@@ -66,12 +66,12 @@ Status codes: 400 invalid invite; 401 invalid credentials/session; 403 denied;
 
 Infrastructure probes (outside `/api/v1`): `GET /health/live` returns process
 liveness only. `GET /health/ready` runs `SELECT 1` and checks that `alembic_version`
-contains exactly the API-supported revision (now `0003`). It returns 200 with
+contains exactly the API-supported revision (now `0004`). It returns 200 with
 `{"status":"ready"}` only after both checks succeed. Connection errors, missing
 migration tables and an unsupported revision return 503 with a generic status;
 credentials, database errors and revision details are not exposed. Probe behavior
 was verified for foundation revision 0002 in the supplied successful CI run;
-the Phase 3A revision requires a new passing run.
+Phase 3A revision 0003 also passed its CI run; Phase 3B requires its own run.
 
 Donor, donation, goodies, event, meeting, notice and backup execution APIs remain
 unimplemented. Phase 3A routes are documented below. OpenAPI is generated from
@@ -79,7 +79,7 @@ implemented routes when local API documentation is enabled.
 
 # Phase 3A — private requisitions, OCR and blood requests
 
-These routes are implemented; Phase 3A PostgreSQL/CI validation is pending.
+These Phase 3A routes passed CI run 46135594486 (126 tests, zero skipped).
 Base path remains `/api/v1`; authentication is unchanged.
 
 | Method/path | Required authorization | Response |
@@ -197,7 +197,7 @@ the creator or a `request.manage` holder managing that domain. Domain Leads are
 scoped to their domains; Coordinator/Admin grants can support cross-domain scope.
 The authorization seam also recognizes existing active participation in **that
 specific request**, without unlocking other requests or a donor directory. Phase
-3A does not add a join/tag endpoint. Original uploaders can access their own
+3B join/tag endpoints are described below. Original uploaders can access their own
 prepared documents before submission. Unauthorized document/OCR identifiers
 return 404 to avoid confirming sensitive objects exist.
 
@@ -211,3 +211,135 @@ or unauthorized owned file/document/OCR; 409 duplicate/conflicting record; 413 s
 limit; 415 unsupported extension/MIME; 422 malformed/unsafe bytes, incomplete fields,
 wrong asset classification or OCR mismatch; 503 unavailable storage or byte-integrity
 failure. Existing database-error handling remains unchanged.
+
+# Phase 3B — volunteer coordination and in-app notifications
+
+Migration head: 0004. These routes are implemented; expanded PostgreSQL/CI acceptance
+is pending. All routes require an active authenticated account. No external push
+service, donor matching, donation completion or goodies operation is added.
+
+| Method/path (under `/api/v1`) | Authorization | Result |
+| --- | --- | --- |
+| `POST /requests/{id}/tags` | request.view + request.manage + request.tag_volunteers, managed domain | 201 current participation/tag generation |
+| `DELETE /requests/{id}/tags/{volunteer_id}?tag_version=1` | Same manager permissions/scope | 204 tag removed, work retained |
+| `GET /requests/{id}/participants` | request.view + request.manage, managed domain | 200 typed participant page |
+| `POST /requests/{id}/participation` | Volunteer + request.view + request.participate, request-domain membership | 201 independent join/rejoin |
+| `GET /requests/{id}/participation` | Same self permissions/domain | 200 own row; 404 if never joined/tagged |
+| `PATCH /requests/{id}/participation` | Same self permissions/domain | 200 controlled own transition |
+| `GET /requests/{id}/activity` | Scoped manager or active permitted participant | 200 cursor-paginated safe activity |
+| `GET /notifications` | Authenticated recipient | 200 own inbox page |
+| `GET /notifications/unread-count` | Authenticated recipient | 200 own unread count |
+| `GET /notifications/{id}` | Authenticated recipient | 200 own notification; other recipients get 404 |
+| `PATCH /notifications/{id}/read` | Authenticated recipient | 200 own notification, idempotent first-read time |
+
+`request.participate` is explicitly granted to Volunteer by migration 0004. No
+hierarchy inheritance or donor-directory grant is added. Managers keep their configured
+explicit permissions and Principal.manages_domain scope. Domain Leads manage their
+own domains; Coordinator/YRC Admin/Super Admin must still hold each required grant.
+Tag targets must be active Volunteer accounts with user_domains membership in the
+request domain. Invalid targets return 422; out-of-scope requests return 404.
+
+## Tagging and current assignment state
+
+POST body: `{"volunteer_user_id":"<Volunteer UUID>","expected_tag_version":0}`.
+Expected generation defaults to zero for an initial tag; re-tagging must supply
+the current generation. A stale POST returns 409 even after removal, preventing
+an old retry from reassigning/notifying the member. Client tagger/actor/status
+fields are rejected. The authenticated manager supplies attribution. A new tag
+creates exactly one row/event/notification. Tagging an already active assignment
+returns 409 and changes nothing. All mutation requests require an active domain
+and status OPEN, IN_PROGRESS or PARTIALLY_FULFILLED; terminal requests return 409.
+
+Participant response fields: id, request_id, volunteer_user_id,
+participation_source, participation_status, tagged_by_user_id, tag_active,
+current_tagged_by_user_id, tag_assigned_at, tag_removed_at, tag_removed_by_user_id,
+tag_version, version, created_at, updated_at. Only identifiers/state are returned;
+there are no member contact/profile fields in this contract.
+
+`participation_source` and `tagged_by_user_id` describe immutable origin. A self-joined
+volunteer later tagged retains SELF_JOINED/null original tagger; use tag_active and
+the current-tag fields for assignment display. Each new tag generation increments
+tag_version. A DELETE must supply the generation it intends to remove. A stale
+removal or duplicate removal returns 409, protecting later reassignments.
+
+Removing a tag preserves participation_status and prior work. ACKNOWLEDGED,
+WORKING and DONOR_FOUND remain active participation after removal. A removed tag
+is absent from `GET .../participants?active_tags_only=true`. The manager list also
+accepts limit 1–100 and offset >=0; default limit 25/offset 0 includes historical rows.
+Rows are never deleted. Re-tagging unavailable/withdrawn participation resets its
+current status to NOTIFIED and requires a fresh response; re-tagging current work
+preserves its work status. Original attribution stays in the row and activity feed.
+
+## Independent participation and own transitions
+
+Self-join POST body is `{}`. It never accepts a target identity or requires a tag.
+A new row starts SELF_JOINED/WORKING. A previously untagged NOTIFIED, UNAVAILABLE or
+WITHDRAWN row can rejoin as WORKING without changing its original source. Duplicate
+active join returns 409. An active pending tag must first be acknowledged or declined.
+
+Own PATCH body: `{"status":"ACKNOWLEDGED","version":1}`. Version is the latest
+row version returned by the API; every mutation (including manager tag changes)
+increments it. Stale versions and identical updates return 409. Other impossible
+transitions return 422. Allowed transitions:
+
+| Current | Allowed own PATCH targets |
+| --- | --- |
+| NOTIFIED with active tag | ACKNOWLEDGED, UNAVAILABLE |
+| ACKNOWLEDGED | WORKING, UNAVAILABLE, WITHDRAWN |
+| WORKING | DONOR_FOUND, WITHDRAWN |
+| DONOR_FOUND | WORKING, WITHDRAWN |
+| UNAVAILABLE/WITHDRAWN | Rejoin through POST, or respond after a new tag |
+| DONE | No updates/rejoin/re-tag in this increment |
+
+Decline (UNAVAILABLE) and withdrawal deactivate any current tag with self-attribution.
+They do not send a notification to the member about their own action. Donor-found
+is solely reported progress; no matching/donation row or DONE state is created.
+Managers tag/remove/list; they cannot report another volunteer's own work status
+through PATCH. Existing DONE records survive migration but new DONE reports are rejected.
+
+The sensitive-access seam requires request.view, request.participate, current
+Volunteer/domain scope and ACKNOWLEDGED/WORKING/DONOR_FOUND for participation-based
+access while the request remains eligible. Terminal requests, NOTIFIED,
+declined/withdrawn/DONE or a historical row alone never grant it.
+Creator/authorized manager access from Phase 3A is preserved independently. Joining
+request A gives no access to request B's contacts/documents and changes no donor grants.
+
+## Safe activity and transaction semantics
+
+`GET .../activity?limit=25&before_id=123` returns
+`{"items":[...],"next_before_id":123}` (null when the fetched page is shorter than
+limit). Managers see the scoped request timeline; participants require active
+participation in that specific request. A pending tag alone does not grant feed access.
+Each item contains id, request_id, actor_user_id, participant_id, participant_user_id,
+event_type, old_status, new_status, tag_version and created_at. No free-text/JSON metadata
+is accepted or stored in this table. Events: TAGGED, TAG_REMOVED, JOINED, ACKNOWLEDGED,
+DECLINED, WORK_STARTED, DONOR_FOUND, WITHDRAWN, plus migration-only LEGACY_SNAPSHOT.
+Snapshots have null actor and do not invent earlier transitions. Existing request
+status history remains available separately.
+
+Request locks serialize mutations. SQL constraints/triggers enforce valid work/tag
+states and request/participant linkage. Activity UPDATE/DELETE/TRUNCATE and participant
+DELETE/TRUNCATE are prohibited. Business change, activity, notification and significant
+manager audit commit together; any failure rolls them all back. No notification is
+emitted for a failed/duplicate action. Sensitive fields never enter these events/audits.
+
+## In-app notification semantics
+
+Tagging creates one REQUEST_TAGGED notification; removing an active tag creates one
+REQUEST_TAG_REMOVED notification. Static text identifies only an assignment action;
+reference_type BLOOD_REQUEST and reference_id carry the request UUID. A unique activity
+FK prevents duplicate event notifications. Re-tagging after removal is a new event
+and legitimately creates one new notification. Coordination push_status is
+NOT_REQUIRED, not SENT; no push delivery or retry infrastructure exists here.
+
+Inbox query: limit 1–100 (default 25), offset >=0, optional unread_only=true. Response:
+`{"items":[...],"limit":25,"offset":0}`. Notification fields: id, notification_type,
+title, body, reference_type, reference_id, created_at, read_at, push_status. No recipient
+selection parameter is accepted. Unread count: `{"unread_count":2}`. Mark-read uses
+the first read timestamp on retries and cannot modify another recipient's record.
+
+Errors: 401 unauthenticated/inactive/expired session; 403 missing permissions or
+non-Volunteer self operation; 404 missing/out-of-scope request, participation, activity
+or notification; 409 terminal request, duplicate action, stale row/tag version;
+422 invalid target/body/transition or invalid pagination. SQL integrity conflicts
+retain the existing generic 409 handler. Storage/OCR/API error handling is unchanged.

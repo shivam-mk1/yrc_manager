@@ -1,5 +1,35 @@
 # Phase 3A validation — implementation present, CI gate pending
 
+## Phase 3A CI result and pypdf helper correction
+
+The user supplied the actual result of [run 46134428687](https://github.com/shivam-mk1/yrc_manager/actions/runs/46134428687)
+for commit `b6f7c6d2f7820cbb1cedd1389678af5fac20a50c`:
+
+- Fresh PostgreSQL 16 migration **0003 passed**.
+- Actual HTTP `/health/live` and `/health/ready` both returned **200**.
+- **126 collected, 125 passed, 1 failed, zero skipped**.
+- The failure was `test_active_and_encrypted_pdf_rejected`: pypdf 7.2.0 rejects
+  the removed `PdfWriter.add_js()` test helper before reaching the upload assertion.
+- The workflow's lint/compile step was **skipped**, not passed.
+
+The helper now imports `JavaScript` from `pypdf.actions` and calls
+`writer.add_open_action(JavaScript("app.alert('unsafe')"))`. The encrypted-document
+branch and the shared HTTP 422 assertion for both branches are preserved.
+The dependency range is `pypdf>=7,<8`: a supported major-version range, not a
+downgrade or exact pin. The replacement API is documented in pypdf 7.0; 6.0 lacks
+it, so the lower bound now matches the API the test uses. See the
+[official PdfWriter API](https://pypdf.readthedocs.io/en/7.0.0/modules/PdfWriter.html#pypdf.PdfWriter.add_open_action).
+
+Local retry, in the requested order: the focused test with `--require-integration`
+then the complete suite with that flag both stopped with exit 4 because no test
+database URL is configured. PostgreSQL socket connection was denied and dependency
+installation remains blocked. Ruff could not run because it is unavailable;
+compileall passed. The separately runnable unit suite passed all 45 cases.
+Neither blocked database execution nor unavailable Ruff is reported as passed.
+
+A new fully green CI run is still required. Phase 3B and Flutter remain on hold.
+The historical local evidence below predates this CI run and is retained as such.
+
 ## Foundation evidence and synchronization
 
 The user supplied successful foundation [run 46131165670](https://github.com/shivam-mk1/yrc_manager/actions/runs/46131165670):

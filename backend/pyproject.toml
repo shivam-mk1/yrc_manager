@@ -11,7 +11,7 @@ dependencies = [
   "sqlalchemy>=2.0.38,<2.1", "psycopg[binary]>=3.2,<4",
   "alembic>=1.14,<2", "pwdlib[argon2]>=0.2,<1",
   "pydantic-settings>=2.8,<3", "email-validator>=2.2,<3",
-  "pillow>=10.4,<13", "pypdf>=6,<8",
+  "pillow>=10.4,<13", "pypdf>=7,<8",
 ]
 
 [project.optional-dependencies]

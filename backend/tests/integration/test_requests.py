@@ -88,12 +88,14 @@ def test_valid_pdf_and_jpeg(api):
 
 def test_active_and_encrypted_pdf_rejected(api):
     from pypdf import PdfWriter
+    from pypdf.actions import JavaScript
+
     auth = headers(api)
     for active in (True, False):
         writer, document = PdfWriter(), io.BytesIO()
         writer.add_blank_page(width=200, height=200)
         if active:
-            writer.add_js("app.alert('unsafe')")
+            writer.add_open_action(JavaScript("app.alert('unsafe')"))
         else:
             writer.encrypt("test-only")
         writer.write(document)

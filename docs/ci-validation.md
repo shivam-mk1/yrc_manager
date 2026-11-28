@@ -35,5 +35,21 @@ The workflow runs fresh migrations, actual HTTP health checks, all unit/integrat
 cases with `--require-integration`, Ruff and compilation, and saves real logs/JUnit.
 Any missing DB configuration or skipped tests fail the required gate.
 
-**There is no Phase 3A CI result yet.** See `phase3a-validation.md`. Flutter and
-Phase 3B remain on hold until the new migration and expanded workflow pass.
+## Phase 3A run 46134428687 — failed test helper
+
+The user supplied [run 46134428687](https://github.com/shivam-mk1/yrc_manager/actions/runs/46134428687)
+for commit `b6f7c6d2f7820cbb1cedd1389678af5fac20a50c`: migration 0003 passed;
+both HTTP smoke checks returned 200; **126 tests collected, 125 passed, 1 failed,
+zero skipped**. Lint/compile were skipped after the test failure.
+
+The sole failure was `test_active_and_encrypted_pdf_rejected`, whose fixture
+used removed `PdfWriter.add_js()` under pypdf 7.2.0. The correction uses
+`pypdf.actions.JavaScript` with `writer.add_open_action()` and retains HTTP 422
+assertions for active JavaScript and encrypted PDFs. The compatible dependency
+range is now `pypdf>=7,<8`, without a downgrade or exact pin. No production upload
+validation or workflow success criteria were weakened.
+
+Local focused/full PostgreSQL retries were blocked by the missing test DB setup
+and denied socket access; Ruff is unavailable, compileall passed, and 45 local unit
+tests passed. These do not establish a green replacement CI run. See
+`phase3a-validation.md`. Flutter and Phase 3B remain on hold until a new full run passes.

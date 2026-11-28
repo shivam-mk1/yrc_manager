@@ -96,10 +96,13 @@ def test_clean_migrations_and_reapplying_head(api):
     from alembic.config import Config
     from sqlalchemy import inspect, text
 
+    from yrc.core.db import SCHEMA_REVISION
+
     cfg = Config(str(Path(__file__).parents[2] / "alembic.ini"))
     with api["engine"].begin() as conn:
         cfg.attributes["connection"] = conn
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0002"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() \
+            == SCHEMA_REVISION
         before = set(inspect(conn).get_table_names())
         assert {"donations", "blood_requests", "auth_sessions", "roles", "restore_logs"} <= before
         command.upgrade(cfg, "head")

@@ -1,14 +1,13 @@
 # YRC KIIT — Blood Donation Management
 
-This repository contains the supplied product references and the first backend
-foundation increment. It is **not ready for production**: the blood-donation workflows
-and Flutter application have not yet been implemented.
+This repository contains the supplied references, the CI-validated backend
+foundation and Phase 3A blood-request backend implementation. Phase 3A awaits
+expanded PostgreSQL/CI validation. Later operational modules and Flutter remain on hold.
 
 Read [architecture and schema review](docs/architecture.md), the
 [development checklist](docs/checklist.md) and [API documentation](docs/api.md).
 The [PostgreSQL 16 GitHub Actions validation](docs/ci-validation.md) describes the
-new workflow, its expected checks and the actual local blockers. No GitHub run
-has been executed from this workspace.
+workflow and the successful foundation run supplied by the user. Phase 3A needs a new run.
 The supplied files under `app/` remain unchanged. The copied baseline migration
 is byte-identical to `app/yrc_kiit_schema.sql`.
 
@@ -21,6 +20,8 @@ is byte-identical to `app/yrc_kiit_schema.sql`.
 - Explicit database permission grants; administrative role-escalation protections.
 - Domain membership foundation, administrative account deactivation and audit records.
 - Bootstrap/development seed commands, tests and local PostgreSQL Compose configuration.
+- Private requisition uploads, durable OCR processing, reviewed request creation,
+  scoped document access, minimized request listings and request history (Phase 3A).
 
 No public registration endpoint exists. Higher hierarchy does not automatically
 inherit grants. Coordinator has Domain Lead request-operation grants and goodies
@@ -68,8 +69,8 @@ Set `YRC_ENABLE_API_DOCS=true` locally to expose `/api/docs` and
 this checks the process, not database connectivity.
 
 Database readiness is `/health/ready`; it requires a reachable PostgreSQL database
-at migration revision `0002`, otherwise returns 503. This endpoint is implemented
-but its live behavior remains unverified in the restricted workspace.
+at migration revision `0003`, otherwise returns 503. Revision 0002 passed the
+foundation CI; revision 0003 is pending its own CI run.
 
 ## Tests
 
@@ -104,8 +105,8 @@ pytest tests/integration --require-integration -ra
 The gate runs dependency consistency, Ruff, unit tests, PostgreSQL integration
 tests and an actual Uvicorn HTTP test over a temporary Unix socket. Integration
 tests use real PostgreSQL connections; TestClient-based cases are distinct from
-the separate real HTTP test. All 42 integration cases are currently unexecuted
-(skipped by the exploratory run). Do not interpret collection as execution.
+the separate real HTTP test. The original 42 integration cases passed in the
+foundation CI; the expanded Phase 3A suite has not passed yet. Collection is not execution.
 
 Docker is optional. An already-installed PostgreSQL server can be used with a
 disposable database and `YRC_TEST_DATABASE_URL`. For an allowed local Unix socket:
@@ -116,8 +117,8 @@ export YRC_TEST_DATABASE_URL='postgresql+psycopg://test_user@/yrc_test?host=/run
 
 Use a dedicated test database/account with schema-creation permission and pgcrypto
 already installed (or authority to install that extension). No Docker privileges
-are needed. In the current workspace there are no PostgreSQL binaries or sockets,
-and TCP sockets are restricted, so neither a local nor remote database is available.
+are needed. The current sandbox still restricts database connectivity and dependency
+installation; the existing GitHub Actions PostgreSQL 16 service is the validation path.
 
 For offline installation, prepare compatible wheels on a machine with permitted
 package access using the same Python version/platform:
@@ -165,8 +166,6 @@ Never present those tables alone as working backup/recovery functionality.
 
 ## Next increment
 
-Complete PostgreSQL migration/authentication integration validation first. Then add
-verified private requisition uploads, asynchronous OCR and manually reviewed request
-submission. Only after a verified slip exists can a valid blood request be created;
-OCR failure allows manual entry and never introduces an approval stage. Continue in
-the order recorded in the checklist, keeping frontend controls connected to real APIs.
+Validate Phase 3A migration 0003 and the expanded suite in GitHub Actions before
+starting Phase 3B. See [Phase 3A operations](docs/phase3a-operations.md) for private
+storage, worker/provider configuration and failure recovery. Flutter stays on hold.

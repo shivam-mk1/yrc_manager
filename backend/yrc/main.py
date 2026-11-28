@@ -14,6 +14,9 @@ from yrc.core.db import SCHEMA_REVISION, get_engine
 from yrc.core.errors import ServiceError
 from yrc.modules.audit.router import router as audit_router
 from yrc.modules.auth.router import router as auth_router
+from yrc.modules.files.router import router as files_router
+from yrc.modules.ocr.router import router as ocr_router
+from yrc.modules.requests.router import router as requests_router
 from yrc.modules.users.router import router as users_router
 
 logger = logging.getLogger("yrc.api")
@@ -87,4 +90,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(users_router, prefix="/api/v1")
     app.include_router(audit_router, prefix="/api/v1")
+    app.include_router(files_router, prefix="/api/v1")
+    app.include_router(ocr_router, prefix="/api/v1")
+    app.include_router(requests_router, prefix="/api/v1")
     return app

@@ -1,0 +1,49 @@
+.............................................sssssssssssssssssssssssssss [ 57%]
+ssssssssssssssssssssssssssssssssssssssssssssssssssssss                   [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/integration/test_authentication.py:20: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_authentication.py:36: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_authentication.py:43: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_authentication.py:62: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_authentication.py:74: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_authentication.py:83: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_authentication.py:94: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_authentication.py:102: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_authentication.py:119: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_authentication.py:130: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [15] tests/integration/test_foundation.py:16: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [3] tests/integration/test_foundation.py:33: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_foundation.py:42: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [4] tests/integration/test_foundation.py:54: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_foundation.py:92: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_foundation.py:112: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_foundation.py:123: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_foundation.py:135: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_foundation.py:149: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_foundation.py:163: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_foundation.py:176: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_foundation.py:188: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_http.py:14: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_requests.py:38: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [7] tests/integration/test_requests.py:58: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_requests.py:76: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_requests.py:89: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_requests.py:104: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_requests.py:111: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_requests.py:132: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [5] tests/integration/test_requests.py:147: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [7] tests/integration/test_requests.py:162: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_requests.py:176: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_requests.py:204: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [2] tests/integration/test_requests.py:219: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [3] tests/integration/test_requests.py:245: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_requests.py:281: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_requests.py:299: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_requests.py:315: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_requests.py:335: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_requests.py:363: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_requests.py:381: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+SKIPPED [1] tests/integration/test_requests.py:393: Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database
+45 passed, 81 skipped in 0.15s
+
+Exit status: 0

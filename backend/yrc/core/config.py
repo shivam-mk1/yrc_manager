@@ -17,6 +17,13 @@ class Settings(BaseSettings):
     enable_api_docs: bool = False
     login_attempts: int = Field(default=5, ge=1, le=20)
     login_window_seconds: int = Field(default=900, ge=60, le=3600)
+    storage_backend: Literal["local", "s3"] = "local"
+    private_storage_root: str = "/tmp/yrc-private-documents"
+    upload_max_bytes: int = Field(default=10 * 1024 * 1024, ge=1024, le=25 * 1024 * 1024)
+    s3_endpoint: str | None = None
+    s3_bucket: str | None = None
+    s3_region: str = "us-east-1"
+    ocr_provider: Literal["disabled", "tesseract"] = "disabled"
 
     @field_validator("database_url")
     @classmethod

@@ -7,7 +7,7 @@ import pytest
 
 
 @pytest.fixture
-def api(monkeypatch):
+def api(monkeypatch, tmp_path):
     url = os.environ.get("YRC_TEST_DATABASE_URL")
     if not url:
         pytest.skip("Set YRC_TEST_DATABASE_URL to a disposable PostgreSQL database")
@@ -23,6 +23,7 @@ def api(monkeypatch):
     from yrc.core.db import get_engine
     from yrc.main import create_app
     from yrc.modules.access.policy import ROLE_LEVELS
+    from yrc.modules.files.storage import LocalStorage, get_storage
 
     schema = "yrc_test_" + uuid4().hex
     admin_engine = create_engine(url)
@@ -51,10 +52,12 @@ def api(monkeypatch):
             monkeypatch.setenv(name, value)
         get_settings.cache_clear()
         app = create_app()
+        storage = LocalStorage(str(tmp_path / "private"))
         app.dependency_overrides[get_engine] = lambda: engine
+        app.dependency_overrides[get_storage] = lambda: storage
         with TestClient(app) as client:
             yield {"client": client, "engine": engine, "app": app,
-                   "accounts": accounts, "domain_id": str(domain_id)}
+                   "accounts": accounts, "domain_id": str(domain_id), "storage": storage}
     finally:
         get_settings.cache_clear()
         engine.dispose()

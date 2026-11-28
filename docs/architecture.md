@@ -21,8 +21,8 @@ Technology decisions, recorded before implementation:
 | Notifications | SQL notifications and transactional outbox; FCM adapter | Durable tag notifications and retriable delivery without holding API transactions open |
 | Delivery | Containerized API/worker, PostgreSQL; Flutter web/mobile builds | Single backend framework and Flutter frontend |
 
-Storage, OCR, push and the Flutter client are subsequent increments, not working
-integrations in the authentication/database foundation.
+The initial authentication/database foundation did not include storage or OCR.
+Phase 3A adds them as described below; push and Flutter remain future increments.
 
 ## Schema findings and planned refinements
 
@@ -100,3 +100,25 @@ No production release until all phases in `docs/checklist.md` pass, including
 PostgreSQL integration tests, restore drill, field-level privacy checks, real provider
 configuration, Flutter builds and operational acceptance. Foundation completion does
 not imply a working blood-donation product.
+
+## Phase 3A implementation
+
+See [the pre-implementation design](phase3a-design.md). Migration 0003 adds
+verified asset metadata, immutable verification/identity references, duplicate
+slip protection, database ownership/type/OCR correspondence checks and durable OCR
+leases. Baselines remain unchanged. Existing upload metadata stays unverified;
+operators must reconcile legacy records/duplicate slips before migrating populated
+systems. Migration failure must be corrected explicitly, never by marking old
+metadata verified or deleting agreed relationships.
+
+Private local storage is implemented; configurable S3 storage requires the optional
+`s3` dependency, standard SDK credentials/IAM, encryption and public-access blocking.
+No bucket URL, key or raw OCR text is returned to clients. Deployment retention
+periods remain an organizational decision, not an invented duration.
+
+The actual selectable OCR engine is Tesseract 5 TSV with Poppler PDF rendering:
+[official Tesseract usage](https://tesseract-ocr.github.io/tessdoc/Command-Line-Usage.html).
+Default provider is disabled; it records FAILED/NOT_CONFIGURED. Extraction uses
+conservative labeled fields, word-confidence lower bounds and user review. It
+never invents missing values or declares a valid blood request. SQL leasing and
+fenced completion survive worker restarts; no in-memory-only background task.

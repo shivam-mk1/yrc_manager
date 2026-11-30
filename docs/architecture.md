@@ -3,7 +3,8 @@
 ## Evidence and decisions
 
 Reviewed in full: `app/yrc_kiit_schema.sql`, `app/yrc_kiit_ui_design.md`,
-and `app/YRC KIIT UI mockup image.png`. No existing frontend or backend exists.
+and `app/YRC KIIT UI mockup image.png`. At initial project analysis no application existed;
+subsequent implemented modules and evidence are documented below.
 The reference files are preserved unchanged. The mockup establishes white surfaces,
 restrained maroon/red actions, modest corner radii, compact tables, desktop sidebars
 and mobile navigation. Its sample names and metrics must not become application data.
@@ -16,13 +17,13 @@ Technology decisions, recorded before implementation:
 | API | Python 3.12+, FastAPI, Pydantic | Typed validation, dependency-injected authorization, generated OpenAPI |
 | Persistence | PostgreSQL 16+, SQLAlchemy Core, psycopg 3, Alembic | Preserve PostgreSQL-specific reference DDL and views; explicit transactions and versioned migrations |
 | Authentication | Argon2id passwords; random opaque bearer sessions stored only as SHA-256 hashes | Immediate logout/revocation and permission changes; no public registration or long-lived embedded role claims |
-| Documents | Private S3-compatible storage through an adapter | Separate document bytes from SQL; short-lived authorized download links |
+| Documents | Private S3-compatible storage through an adapter | Separate document bytes from SQL; authorized private backend streams |
 | OCR | Asynchronous worker and provider adapter | Keep raw extraction/confidence separate from confirmed request values; manual recovery on OCR failure |
 | Notifications | SQL notifications and transactional outbox; FCM adapter | Durable tag notifications and retriable delivery without holding API transactions open |
 | Delivery | Containerized API/worker, PostgreSQL; Flutter web/mobile builds | Single backend framework and Flutter frontend |
 
 The initial authentication/database foundation did not include storage or OCR.
-Phase 3A adds them as described below; push and Flutter remain future increments.
+Phase3A added them;Phase3D adds optional durable push. Flutter remains on hold.
 
 ## Schema findings and planned refinements
 
@@ -149,7 +150,7 @@ See [validation evidence and blockers](phase3b-validation.md) before advancing i
 [Design](phase3c-design.md) extends SQLAlchemy Core services with `donors` and
 `donations` modules, registered in the existing FastAPI factory. No framework,
 dependency, authentication mechanism or role grant is replaced. The migration
-head/readiness requirement is 0006; migrations 0001–0005 remain byte-identical.
+Phase 3C head/readiness requirement was 0006; migrations 0001–0005 remain byte-identical.
 
 `people` remains the identity registry, with one donor profile per person and an
 optional independent YRC account. Identity writes acquire a registry advisory lock,
@@ -210,3 +211,129 @@ zero skips, plus fresh base/0005 upgrade paths, real HTTP, Ruff and compilation.
 The original 345-case pass is preserved but did not cover the two review findings.
 Raw evidence is ignored; curated summaries and the immutable forward migrations
 remain version-controlled. There is no automatic private-orphan reconciliation worker.
+
+
+## Phase 3D delivery architecture
+
+Current migration/readiness head: 0007. An AFTER INSERT notification trigger writes
+one outbox event in the originating transaction, including existing request tags.
+No business service calls external FCM. The standalone notification worker commits
+SKIP LOCKED claims before network I/O, renews leases and fences acknowledgements/
+completion. Acknowledged device versions form immutable history. Retries are bounded,
+expired final leases become dead letters, and disabled/no-device work is retained.
+Token management derives ownership from Principal, rate limits failed attempts,
+serializes active-device capacity and never exposes tokens. notifications.ops grants
+only safe aggregate health to Super Admin explicitly. Existing grants, including
+routine Domain Lead goodies permissions, remain intact. Optional Firebase Admin SDK
+loads only for configured FCM; initialization failure retains work as NOT_CONFIGURED.
+See phase3d-design.md, API contracts and validation evidence. Live FCM is unverified.
+
+## Phase 3E volunteer administration
+
+Head/readiness0008. user_domains gains lifecycle/version/optional provenance without
+rewriting legacy attribution. Active memberships alone populate Principal.domain_ids;
+existing request coordination adds active-membership eligibility checks, including a
+new independent SQL guard. Deactivation never deletes request work or grants donor
+contact access. Membership updates are administrative, explicit-permission operations
+using existing account hierarchy policy, not a new provisioning/role mechanism.
+
+One-time availability windows serialize by owner and use SQL overlap guards. Immutable
+history and safe audit writes share service transactions. Past/cancelled windows cannot
+be rewritten. Own consolidated assignments use bounded UNION queries over authoritative
+sources, not duplicated assignment tables. Future sources will be added by their owning
+increment. Domain manager summaries never count unrelated domain requests/contact data.
+
+## Phase 3F events and tasks
+
+Readiness/head0009. Existing reference tables gain domain/version/window fields;
+legacy unknown domains remain unreconciled and are never fabricated or exposed.
+REGISTRATION_CLOSED and assignment CANCELLED are explicit lifecycle refinements.
+Request coordination/donations retain their original state types and history tables.
+Event/registration/allocation mutations lock event first; shared Volunteer locks
+serialize conflicting shifts across events. Task mutations lock task first. SQL guards
+protect target identity, membership, capacities, cross-table domain and state transitions.
+Append-only event_activity (including registration/allocation events) and task_activity
+retain every service transition with safe attribution. Outbox notifications are atomic.
+Core operations helpers centralize explicit permission/scope/version checks for new
+modules; existing authentication/RBAC architecture is retained. Typed services/routers
+minimize directory/report fields; Volunteer task/assignment views remain recipient scoped.
+
+## Phase3G meetings and attendance
+
+Phase3G schema begins at0010 and forward0011 extends existing meeting/attendance tables. Audience configuration
+is mutable only in DRAFT; scheduling materializes stable recipients and obligations
+with set-based SQL and transactional outbox fanout. Selected-only and combined targeting
+have explicit semantics and manager-domain validation. Snapshots are SQL immutable.
+Meeting URLs never appear outside recipient/manager detail scope or in notifications.
+
+Attendance managers mark/correct; own-view grants do not permit marking PRESENT.
+Versioned corrections require reasons; immutable attendance history is enforced by a
+deferred SQL guard. Absence approval locks meeting then request/attendance,creates
+EXCUSED and history/outbox/audit in one transaction,and refuses existing attendance.
+Consequential meeting corrections retain safe changed-field names,protected reason
+and old/new intervals; attendance-bearing intervals cannot be rescheduled. Legacy
+unknown meetings remain LEGACY without fabricated audience obligations. Consolidated
+assignments gain only own upcoming snapshot meetings. See phase3g design/API/evidence.
+
+
+Forward0011 closes independently reproduced SQL gaps after0010 was applied:explicit
+nonnull decision reasons/interval ends,attendance-bearing interval immutability,and
+recipient target/mandatory consistency. Historical snapshots are preserved without
+re-evaluating current membership. Existing invalid reason data blocks upgrade for
+explicit reconciliation. Readiness now requires0011;0010 remains immutable.
+
+## Phase3H notice board
+
+Head/readiness0012. Existing notices/audience roles gain lifecycle,scope,versions,durable
+schedule retries and immutable recipient/ack/history tables. Legacy current access is
+explicitly imported as LEGACY_CURRENT_ACCESS,not fabricated original delivery. New
+publication uses set-based snapshots and transactional outbox fanout;no-role targeting
+continues to select all eligible active users. Selected/domain/role combinations have
+explicit semantics,scope validation and SQL snapshot checks. Expiry is enforced on reads
+before worker state catches up. Scheduled publisher authority is re-evaluated with
+Principal policy at execution;revoked authority blocks retained work visibly.
+
+The independent notification worker also runs bounded SQL schedule/expiry batches.
+Parent locks/savepoints make publication retry atomic;safe error codes/backoff and
+blocked state prevent silent loss or unbounded invalid-publication retries. No external
+network calls occur while publication locks are held. Optional FCM remains separately
+configured and unaccepted live. Notice attachments reuse existing validation/private
+storage/read-integrity;post-storage database failures retain private orphans. Typed
+ack reports/CSV exports minimize identifiers and protect spreadsheet cells.
+
+## Phase3I — reports,audit and controlled recovery
+
+Migration/readiness0013 extends existing audit_logs,backup_runs and restore_logs.
+No new permissions:reuse reports.view,audit.view,backup.view and backup.manage with
+explicit literal Super Admin recovery guards. Scope flows through Principal.can and
+manages_domain;historical unknown audit domains remain global-reader-only. Report
+aggregates use SQL,date/domain predicates and bounded safe CSV,not full-table Python
+loads or contact exports. Generic audit API returns typed allowlisted metadata and
+safe action/entity names. SQL prevents audit/history UPDATE,DELETE and TRUNCATE.
+
+Backup execution is a separate least-privilege process,not an API background task.
+Source-reader,metadata-executor,staging-owner and external backup storage credentials
+are distinct. Durable SKIP LOCKED jobs use leases,fenced completion,bounded exponential
+retries,health,history and audit. Streaming AES256-GCM authenticates private pg_dump
+archives;SHA256,size,download/decryption verification precede success. Optional backup
+extra keeps core API independent of cryptography tooling. Fixed source/schema and
+controlled argv/PGPASSFILE avoid user commands/URLs and password command arguments.
+
+Restore approval is a distinct active Super Admin;SQL enforces source/pre-backup links,
+state/version/approval immutability and staging evidence. A verified encrypted
+PRE_RESTORE job precedes fixed isolated target restore. Actual pg_restore,known-revision
+Alembic upgrade and Uvicorn probes establish STAGED,not production success. Expired
+external execution is BLOCKED,not automatically retried. Production cutover is an
+operator-controlled deployment procedure with a write fence and recovery plan.
+
+Fresh URL session options are preserved with the mandatory statement timeout so actual
+staging probes honor isolated search_path. Native worker grants avoid account-write
+privileges for fresh authority checks. Production still requires external ACL/isolation
+acceptance;synthetic local/CI roles do not prove that deployment policy.
+
+Backup retention first commits RETIRING,which blocks new restore references,then deletes
+only that confirmed object and keeps history. Unknown-commit uploads remain private.
+Application-file reconciliation is bounded inventory/dry-run with RETAIN outcomes even
+for old unreferenced candidates. No safe quiescence proof means no automatic deletion.
+See phase3i-design.md and backup-recovery-runbook.md for state matrices,configuration,
+private object handling and deployment limitations.

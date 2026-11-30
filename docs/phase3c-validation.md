@@ -1,6 +1,12 @@
-# Phase 3C validation — review corrections accepted locally at 0006
+# Phase3C validation — accepted at0006
 
-## Current result — 2026-11-29, after P1/P2 corrections
+Subsequent remote acceptance:user-verified commit97437f641529cb8e2d361aaadc57674c086823ea,
+[CI46365600188](https://github.com/shivam-mk1/yrc_manager/actions/runs/46365600188),
+119 unit+240 integration=359 passed,zero skips,fresh0006,actual HTTP/Ruff/compile passed.
+This was the clean baseline for Phase3D;all detailed local evidence below is preserved.
+New later increments remain uncommitted and require their own CI after authorized delivery.
+
+## Historical local result — 2026-11-29, after P1/P2 corrections
 
 The original 345-test 0005 run passed, but subsequent PostgreSQL review found two
 uncovered defects. That original result alone was insufficient for final acceptance.

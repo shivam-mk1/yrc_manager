@@ -39,7 +39,7 @@ This validates foundation revision 0002, not Phase 3A.
 Phase 3A backend validation passed at the supplied commit/run. Live Tesseract and
 S3 deployment acceptance remain unchecked and are not implied by adapter tests.
 
-## Phase 3B — request volunteer coordination (CI gate pending)
+## Phase 3B — request volunteer coordination (regression CI verified through Phase 3C)
 - [x] Inspect verified baseline, services, immutable migrations and working tree.
 - [x] Record origin/tag/work separation, scope and transition matrix before implementation.
 - [x] Forward migration 0004, preserving rows/origin/timestamps and append-only activity.
@@ -53,26 +53,27 @@ S3 deployment acceptance remain unchecked and are not implied by adapter tests.
 - [x] Normal fresh Alembic upgrade includes 0004 through head 0005 (2026-11-29 local acceptance).
 - [x] Full PostgreSQL suite and real HTTP smoke pass, zero skips (2026-11-29 local acceptance).
 - [x] Ruff and compilation pass (2026-11-29 local acceptance).
-- [ ] Commit after all required local checks pass; push and inspect exact-SHA green CI.
+- [x] Phase3B regression CI verified in accepted Phase3C commit/run46365600188;new work remains uncommitted.
 
-Phase 3B local regression validation passed in the Phase 3C run: all 39 coordination
-integration cases passed. A new exact-SHA GitHub Actions run remains unverified.
+Phase 3B regression validation passed in accepted Phase 3C CI run 46365600188 at
+commit 97437f641529cb8e2d361aaadc57674c086823ea, including all 39 coordination
+integration cases. No CI run exists yet for the new uncommitted Phase 3D work.
 Phase 3C local acceptance is tracked below.
 See phase3b-validation.md.
 
 ## Phase 3 — operational APIs (increment order)
 - [x] Private upload finalization, OCR jobs and manually reviewed blood requests (Phase 3A CI).
 - [x] Scoped request views, tagging/removal, independent participation and activity.
-- [ ] Transactional in-app notifications, push adapter, outbox worker and retries.
+- [x] Transactional in-app notifications, optional push adapter, outbox worker/retries (Phase 3D local gate; live FCM unverified).
 - [x] Donor matches separately from completed Self/Arranged donations.
 - [x] Donor search/history, calendar intervals, optional post-donation photograph.
 - [x] Atomic goodies handover and separately authorized audited overrides.
-- [ ] Volunteer administration, availability and assignments.
-- [ ] Events/camps, registrations, allocations, tasks and reports.
-- [ ] Meetings, audiences, attendance and absence requests.
-- [ ] Targeted notices, scheduled notifications and acknowledgement.
-- [ ] Scoped analytics, audit queries, backup and authorized recovery workflow.
-- [ ] OpenAPI contracts and integration tests for each increment.
+- [x] Volunteer administration and availability; own request/task assignments (Phase3E local gate; event/meeting sources follow their increments).
+- [x] Events/camps, registrations, allocations, tasks and reports (Phase3F local gate).
+- [x] Meetings, audiences, attendance and absence requests (Phase3G local gate at0011).
+- [x] Targeted notices, scheduled notifications and acknowledgement (Phase3H local gate).
+- [x] Scoped analytics,audit queries,encrypted backups and isolated authorized recovery workflow (Phase3I local gate).
+- [x] OpenAPI contracts and real PostgreSQL integration tests for every backend increment.
 
 ## Phase 4 — Flutter
 - [ ] Create Flutter application, theme, Riverpod injection and HTTP/session layer.
@@ -83,12 +84,12 @@ See phase3b-validation.md.
 - [ ] Mobile/tablet/desktop accessibility, loading/empty/error/retry/session states.
 
 ## Phase 5 — verification
-- [ ] Mandatory verified slip + manual OCR correction tests.
-- [ ] Tag notifications and non-tagged participation tests.
-- [ ] Self/Arranged identity, student validation and optional photo tests.
-- [ ] Calendar-boundary/unknown interval history tests.
-- [ ] Goodies permissions, atomic duplicate protection and oversight tests.
-- [ ] Role/domain/field-level authorization and session expiry tests.
+- [x] Mandatory verified slip + manual OCR correction tests. (Backend regression suite;Flutter coverage remains pending.)
+- [x] Tag notifications and non-tagged participation tests. (Backend regression suite;Flutter coverage remains pending.)
+- [x] Self/Arranged identity, student validation and optional photo tests. (Backend regression suite;Flutter coverage remains pending.)
+- [x] Calendar-boundary/unknown interval history tests. (Backend regression suite;Flutter coverage remains pending.)
+- [x] Goodies permissions, atomic duplicate protection and oversight tests. (Backend regression suite;Flutter coverage remains pending.)
+- [x] Role/domain/field-level authorization and session expiry tests. (Backend regression suite;Flutter coverage remains pending.)
 - [ ] Flutter widget and end-to-end critical workflows.
 
 ## Phase 6 — operations
@@ -127,8 +128,78 @@ See phase3b-validation.md.
 - [x] Actual HTTP live/ready 200 and unauthenticated auth/me 401, Ruff, compilation and whitespace checks.
 - [x] Restore original Compose port mapping and narrowly ignore the root raw validation log.
 - [x] Original 345-test evidence and 233 warnings preserved; new 251 warnings retained without suppression.
-- [ ] Automatic private-orphan reconciliation/retention policy (not implemented; operator responsibility).
-- [ ] Exact working-tree revision receives passing GitHub Actions evidence after authorized delivery.
+- [ ] Automatic private-orphan deletion remains intentionally unavailable;Phase3I provides dry-run inventory/operator procedure.
+- [x] Phase3C received exact-SHA passing CI46365600188;new phases require later authorized delivery.
 
-No commit/push is authorized for Phase 3C. No Flutter or subsequent phase is started.
+Historical Phase 3C local gate was followed by accepted commit 97437f641529cb8e2d361aaadc57674c086823ea and successful CI run 46365600188 (359 passed, zero skips). Remaining backend development continues locally; no commit/push or Flutter is authorized.
 See phase3c-validation.md for actual commands, blocked attempts and deployment requirements.
+
+
+## Phase 3D — notification delivery (local acceptance passed)
+
+- [x] Design and migration 0007; baseline migrations 0001–0006 preserved.
+- [x] Transactional outbox, fenced leases, retries, expiry recovery and dead letters.
+- [x] Recipient-only device endpoints, durable registration limits and token privacy.
+- [x] Optional disabled/FCM provider and independent worker; no fake push success.
+- [x] 390 tests passed (130 unit/260 PostgreSQL), zero skips; fresh/upgrade0007, HTTP/Ruff/compile/whitespace passed.
+- [ ] Live FCM provider acceptance (deployment-dependent; not required for CI).
+- [x] Phase3E–3H local implementation/acceptance passed sequentially;Phase3I gate recorded separately.
+
+## Phase 3E — volunteer administration (local acceptance passed)
+
+- [x] Design before implementation, forward migration0008, preserved legacy provenance.
+- [x] Scoped volunteer views/counts and administrator-only membership lifecycle.
+- [x] Active membership checks in Principal/request service/SQL; existing work preserved.
+- [x] Owner-only future availability with versioning, overlap guards and immutable history.
+- [x] Own consolidated request/task assignment endpoint; future sources tracked by phase.
+- [x] 413 passed (136 unit/277 PostgreSQL), zero skips; focused101, fresh/upgrade0008, HTTP/Ruff/compile/whitespace passed.
+
+## Phase 3F — events/camps and tasks (local acceptance passed)
+
+- [x] Design before implementation, migration0009 preserving legacy unknown scope/history.
+- [x] Event lifecycle/window management and capacity-safe Volunteer/donor registration.
+- [x] Selected Volunteer shifts, response lifecycle, conflicts and transactional notifications.
+- [x] Tasks/assignees, owner responses, reassignment, version checks and append-only activity.
+- [x] Scoped aggregate event/task reports and own allocation assignment integration.
+- [x] 446 passed (142 unit/304 PostgreSQL),zero skips; focused33,fresh/upgrade0009,HTTP/Ruff/compile/whitespace passed.
+
+## Phase3G — meetings/attendance (local acceptance passed)
+
+- [x] Design/migration0010; legacy unknown scope/lifecycle remains explicit.
+- [x] Manager-scoped lifecycle,mode validation,target filters and stable recipient snapshot.
+- [x] Owner-private detail/assignments; no URL or reason in generic notification/audit.
+- [x] Manager attendance/corrections with SQL-required immutable history.
+- [x] Absence ownership/decisions,atomic EXCUSED/history/outbox and concurrency guards.
+- [x] 481 passed (150 unit/331 PostgreSQL),zero skips;forward0011 SQL corrections,fresh/upgrade,HTTP/Ruff/compile/whitespace passed.
+
+## Phase3H — targeted notice board (local acceptance passed)
+
+- [x] Design/migration0012;explicit legacy access import without invented delivery.
+- [x] Draft/publish/schedule/cancel/pin/expiry/withdraw/archive lifecycles and versions.
+- [x] Scoped target combinations,immutable publication recipients and idempotent fanout.
+- [x] Restart-safe worker scheduling,retries/blocked work,authority rechecks and missed expiry.
+- [x] Own acknowledgement,counts/outstanding report and bounded safe CSV export.
+- [x] Private validated notice attachments,no OCR,integrity checks and safe orphan retention.
+- [x] Focused45 passed,zero skipped;binary/CSV OpenAPI and legacy preservation covered.
+- [x] 526 passed (163 unit/363 PostgreSQL),zero skips;fresh/upgrade0012,HTTP/Ruff/compile/whitespace passed.
+
+## Phase3I — analytics,audit and recovery (local acceptance passed)
+
+- [x] Design before implementation;forward0013 preserves baseline/applied migrations.
+- [x] Scoped aggregate SQL,actual-participation contributions and bounded safe audited CSV.
+- [x] Typed audit filters/cursor,safe metadata projection,domain snapshots and SQL immutability.
+- [x] Durable backup jobs,leases/fencing/retries/schedules,health and private AES256-GCM verification.
+- [x] Literal/distinct Super Admin approval,verified pre-backup and fixed isolated staging restore.
+- [x] Real synthetic pg_dump/pg_restore/Alembic/Uvicorn200/200/401;no production cutover claim.
+- [x] Bounded dry-run private inventory retains uncertain/in-flight objects;operator runbook.
+- [x] Focused43 passed;174 unit+395 PostgreSQL=569 passed,zero failed/errors/skipped.
+- [x] Fresh isolated-schema base->0013 and existing validation DB0012->0013 passed.
+- [x] pip check/preflight,HTTP,Ruff,compile,OpenAPI,whitespace and baseline/secret review passed.
+- [x] API/permission/service inventory,backup deployment template and acceptance documentation.
+- [ ] Exact-SHA remote CI for new uncommitted increments after later authorized delivery.
+- [ ] Production source/executor/staging ACLs,external storage/key escrow and controlled recovery drill.
+- [ ] Live FCM/S3/Tesseract deployment acceptance where configured.
+
+Phases3D–3I are implemented and locally validated sequentially. External-provider/
+production deployment acceptance remains explicit;Flutter has not started and remains
+on hold pending the user's acceptance/delivery process. No new commit or push occurred.

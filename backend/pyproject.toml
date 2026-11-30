@@ -16,6 +16,8 @@ dependencies = [
 
 [project.optional-dependencies]
 s3 = ["boto3>=1.35,<2"]
+push = ["firebase-admin>=6.6,<8"]
+backup = ["cryptography>=45,<51"]
 test = ["pytest>=8.3,<10", "httpx>=0.28,<1", "ruff>=0.11,<1"]
 
 [tool.setuptools.packages.find]

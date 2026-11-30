@@ -37,7 +37,7 @@ def current_principal(
         """), {"user_id": row["user_id"]}).scalars().all()
         domains = conn.execute(text("""
             SELECT ud.domain_id FROM user_domains ud JOIN domains d ON d.id = ud.domain_id
-            WHERE ud.user_id = :user_id AND d.is_active
+            WHERE ud.user_id = :user_id AND d.is_active AND ud.is_active
         """), {"user_id": row["user_id"]}).scalars().all()
         return Principal(**row, permissions=frozenset(permissions), domain_ids=frozenset(domains))
 

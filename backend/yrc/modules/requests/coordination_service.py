@@ -60,7 +60,8 @@ def _eligible_volunteer(conn: Connection, request, user_id: UUID) -> None:
     eligible = conn.execute(text("""
         SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id
         JOIN user_domains ud ON ud.user_id=u.id
-        WHERE u.id=:user AND u.is_active AND r.name='Volunteer' AND ud.domain_id=:domain
+        WHERE u.id=:user AND u.is_active AND r.name='Volunteer'
+          AND ud.is_active AND ud.domain_id=:domain
         FOR SHARE OF u,ud
     """), {"user": user_id, "domain": request["domain_id"]}).scalar_one_or_none()
     if eligible is None:

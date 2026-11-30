@@ -1,0 +1,30 @@
+# Operator example;adapt fixed paths and provision separate restricted credentials first.
+[Unit]
+Description=YRC encrypted backup and isolated staging recovery worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=yrc-backup
+Group=yrc-backup
+WorkingDirectory=/opt/yrc/backend
+EnvironmentFile=/etc/yrc/backup-worker.env
+ExecStart=/opt/yrc/.venv/bin/python -m yrc.modules.backups.worker
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=330
+KillMode=control-group
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/run/yrc-backup /var/lib/yrc-backups
+RuntimeDirectory=yrc-backup
+RuntimeDirectoryMode=0700
+StateDirectory=yrc-backups
+StateDirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target

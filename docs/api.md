@@ -66,16 +66,15 @@ Status codes: 400 invalid invite; 401 invalid credentials/session; 403 denied;
 
 Infrastructure probes (outside `/api/v1`): `GET /health/live` returns process
 liveness only. `GET /health/ready` runs `SELECT 1` and checks that `alembic_version`
-contains exactly the API-supported revision (now `0004`). It returns 200 with
+contains exactly the API-supported revision (now `0013`). It returns 200 with
 `{"status":"ready"}` only after both checks succeed. Connection errors, missing
 migration tables and an unsupported revision return 503 with a generic status;
 credentials, database errors and revision details are not exposed. Probe behavior
 was verified for foundation revision 0002 in the supplied successful CI run;
-Phase 3A revision 0003 also passed its CI run; Phase 3B requires its own run.
-
-Donor, donation, goodies, event, meeting, notice and backup execution APIs remain
-unimplemented. Phase 3A routes are documented below. OpenAPI is generated from
-implemented routes when local API documentation is enabled.
+Phase3A/3B/3C subsequently passed accepted baseline CI46365600188 through0006.
+New Phase3D–3I modules and local evidence are documented below;their exact-SHA remote
+CI remains pending authorized delivery. OpenAPI is generated only from implemented
+routes when local documentation is enabled.
 
 # Phase 3A — private requisitions, OCR and blood requests
 
@@ -215,7 +214,8 @@ failure. Existing database-error handling remains unchanged.
 # Phase 3B — volunteer coordination and in-app notifications
 
 Migration head: 0004. These routes are implemented; expanded PostgreSQL/CI acceptance
-is pending. All routes require an active authenticated account. No external push
+was historically pending;Phase3B regressions subsequently passed accepted CI46365600188.
+All routes require an active authenticated account. No external push
 service, donor matching, donation completion or goodies operation is added.
 
 | Method/path (under `/api/v1`) | Authorization | Result |
@@ -347,7 +347,7 @@ retain the existing generic 409 handler. Storage/OCR/API error handling is uncha
 ## Phase 3C — donors, matches, completed donations and goodies
 
 Renewed local acceptance passed after review: 359 tests, zero skips, fresh/upgrade migration 0006
-and actual HTTP checks. See `phase3c-validation.md` for evidence and the pending CI delivery. Prefix every path below with `/api/v1`. All require an active,
+and actual HTTP checks. See `phase3c-validation.md` for historical evidence; remote CI subsequently passed in run 46365600188. Prefix every path below with `/api/v1`. All require an active,
 unexpired authenticated session. UUIDs in examples are placeholders, not records.
 All bodies forbid extra fields. Attribution IDs cannot be supplied by clients.
 List queries use `limit` 1–100 (default 25), `offset` >=0 and deterministic ordering.
@@ -565,3 +565,400 @@ Migration 0006 additionally rejects same-person ARRANGED insertion/identity-colu
 updates at SQL level (SQLSTATE 23514), preserving all earlier donation guards. Existing
 inconsistent records stop migration for audited reconciliation. The original 345-test
 0005 run is historical; renewed acceptance includes 14 permanent integration regressions.
+
+
+## Phase 3D — durable delivery and own devices
+
+All paths use `/api/v1`. Existing recipient-scoped inbox routes retain their contracts.
+Every newly committed notification has one durable outbox row. Legacy inbox rows
+are preserved without replay. In-app delivery does not require an external provider.
+
+| Method/path | Authorization | Contract |
+|---|---|---|
+| POST /devices | active authenticated member, own identity | `{token:secret string (20..4096 printable non-space ASCII), platform:ANDROID/IOS/WEB}`; 201 Device |
+| GET /devices | own records only | limit 1..100/default25, offset>=0; `{items:[Device],limit,offset}` |
+| DELETE /devices/{id} | own device only | 204 deactivation; idempotent for an already inactive own record; 404 other/missing |
+| GET /notifications/delivery-health | explicit notifications.ops (Super Admin default) | `{states:{status:count},oldest_due_at:timestamp|null}`; no tokens or content |
+
+Device: `{id,platform,is_active,last_seen_at}`. Tokens/hashes never appear in responses.
+Ownership is immutable: another member registering an existing token receives 409.
+Active-device cap defaults to 10 (409); durable per-user registration limit defaults
+to 20 attempts/10 minutes, including unsuccessful conflicts (429). Invalid contracts
+return 422; inactive/expired sessions use existing 401 behavior. No client actor IDs.
+
+Outbox states: PENDING -> LEASED -> DELIVERED, RETRY (bounded exponential delay),
+or DEAD at the configured attempt limit. Expired leases are recoverable; completions
+are fenced by lease token and expiry. DISABLED preserves work for absent/disabled
+providers, inactive recipients or absent valid devices. It is never evidence of
+external delivery. Push uses generic static content plus notification UUID only.
+Device-level acknowledgement reduces retry duplication; acknowledgement loss may
+still duplicate external delivery. No live FCM delivery has been accepted.
+
+## Phase 3E — volunteer administration and self-service
+
+Prefix `/api/v1`; active session required. Directory rows contain member UUID, name,
+role, account/membership active flags, membership version and domain-safe assignment
+counts. Email, phone and credentials are omitted. List contracts always include
+items/limit/offset, with limit1..100/default25 and offset>=0.
+
+| Method/path | Permission/scope | Input/output |
+|---|---|---|
+| GET /volunteers | volunteers.view + managed domain | required domain_id; search, is_active, membership_active, pagination; MemberPage with active/inactive counts |
+| GET /volunteers/{user_id} | same domain scope | required domain_id; Member or404 |
+| PUT /volunteers/{user_id}/memberships/{domain_id} | volunteers.membership.manage + users.manage + existing account-management policy, managed active domain | `{is_active:boolean,version:>=0}`; Member, version0 for absent membership |
+| GET /me/availability | volunteers.availability.own; Volunteer only | own past/future windows, including cancellations; WindowPage |
+| POST /me/availability | same self permission | `{starts_at,ends_at,status:AVAILABLE/UNAVAILABLE}`; 201 Window |
+| PATCH /me/availability/{id} | same, owner only | `{starts_at,ends_at,status:AVAILABLE/UNAVAILABLE/CANCELLED,version}`; Window |
+| GET /volunteers/{id}/availability | volunteers.availability.view + managed domain | required domain_id, pagination; WindowPage |
+| GET /me/assignments | assignments.own | pagination, optional aware starts_at/ends_at overlap filters; AssignmentPage |
+
+Window: id, aware starts_at/ends_at, status, version, created_at, updated_at. End must
+follow start. Future windows may change by expected version; past/cancelled windows
+are immutable. Adjacent windows are allowed; overlapping noncancelled windows return409.
+Unknown/other-owner resources return404; insufficient permission403; invalid/naive
+intervals or client owner/role fields422; stale versions409. No hard deletion.
+
+Membership management defaults to YRC Admin/Super Admin, never Domain Lead/Coordinator.
+Manager views default to those four non-Volunteer roles. Availability self-management
+defaults to Volunteer; own consolidated assignments to all roles. Grants are explicit.
+Deactivation preserves work/history and removes membership from active Principal
+scope; new tags/joins/reactivations require active membership in application and SQL.
+Legacy membership timestamps/actors remain unknown, never fabricated by migration0008.
+Assignment sources currently include own request participation and task assignments;
+future event allocations and meeting audience obligations are added by their increments.
+Request titles are generic and contain no patient data. Task counts include scoped task assignments after Phase3F; unknown legacy domains
+remain excluded.
+
+## Phase 3F — events, camps, allocations and tasks
+
+Prefix `/api/v1`. Every route requires an active session. Lists use limit1..100
+(default25)/offset>=0 and `{items,limit,offset}`. All mutations derive the actor from
+the session; no caller may choose recording/assigning attribution. Expected versions
+return409 on stale writes; invalid transitions422; insufficient permission403;
+out-of-scope/missing resources404. Cancellation requires a trimmed reason>=8 characters.
+
+| Method/path | Permission/scope | Body/response |
+|---|---|---|
+| POST /events | events.manage + managed domain | EventCreate ->201 Event |
+| GET /events | events.view + domain membership or permitted manager | required domain_id; status, aware starts_at/ends_at, pagination ->EventPage |
+| GET /events/{id} | same read scope | Event |
+| PATCH /events/{id} | events.manage + scope | EventFields +version ->Event |
+| POST /events/{id}/state | same manager | `{status,version,reason?}` ->Event |
+| POST /events/{id}/registrations | events.register (own Volunteer) or events.manage | `{registration_type:VOLUNTEER/DONOR,user_id?,donor_profile_id?}` ->201 Registration |
+| GET /events/{id}/registrations | scoped events.view; own only unless scoped manager | RegistrationPage |
+| PATCH /events/{id}/registrations/{registration_id} | events.manage or events.register for own cancellation | `{status,version}` ->Registration |
+| POST /events/{id}/allocations | events.manage + scope | `{registration_id,responsibility,starts_at,ends_at}` ->201 Allocation |
+| GET /events/{id}/allocations | scoped events.view; own only unless scoped manager | AllocationPage |
+| PATCH /events/{id}/allocations/{allocation_id} | scoped events.manage or events.allocations.respond for own | `{status,version}` ->Allocation |
+| GET /events/{id}/history | events.manage + scope | EventActivityPage |
+| GET /events/{id}/report | reports.view + managed domain | counts grouped by registration/allocation/task status |
+| POST /tasks | tasks.manage + managed domain | TaskCreate ->201 Task |
+| GET /tasks | tasks.view, scoped manager or own assignments | required domain_id;status,pagination ->TaskPage |
+| GET /tasks/report | reports.view + managed domain | required domain_id;aware starts_at/ends_at creation-date filters ->`{counts:{status:count}}` |
+| GET /tasks/{id} | tasks.view, scoped manager or own assignment | Task |
+| PATCH /tasks/{id} | tasks.manage + scope | TaskFields +version ->Task |
+| POST /tasks/{id}/state | same manager | `{status,version,reason?}` ->Task |
+| POST /tasks/{id}/assignees | same manager | `{user_id,version:0 for new or prior version}` ->201 Assignee |
+| GET /tasks/{id}/assignees | task read scope; own only for Volunteer | AssigneePage |
+| PATCH /tasks/{id}/assignees/{user_id} | tasks.manage for cancellation; tasks.respond for own responses | `{status,version}` ->Assignee |
+| GET /tasks/{id}/history | task read scope, own-target/global task entries only for Volunteer | TaskActivityPage |
+
+EventFields: title(1..200 nonblank),event_type(BLOOD_CAMP/AWARENESS/TRAINING/OTHER),
+description?(<=5000),venue?(<=500),aware starts_at/ends_at/registration_opens_at/
+registration_closes_at,volunteer_target?/donor_target?(0..100000). End>start>=close>open.
+EventCreate adds domain_id. Event adds UUID/domain,status,version,cancellation_reason,
+creator/created_at/updated_at. New events begin PLANNED; legacy unknown domain rows
+are preserved for explicit reconciliation and omitted from normal scoped APIs.
+
+Lifecycle: PLANNED->REGISTRATION_OPEN->REGISTRATION_CLOSED->ONGOING->COMPLETED;
+any nonterminal state may cancel with reason. Edits stop at ONGOING; allocated event
+intervals cannot change. Registration requires both open state and current window.
+Full capacity returns explicit WAITLISTED, never hidden over-allocation. REGISTERED,
+SELECTED and ATTENDED reserve places; WAITLISTED does not. Registration transitions:
+REGISTERED->SELECTED/WAITLISTED/REJECTED/CANCELLED; WAITLISTED->SELECTED/REJECTED/
+CANCELLED; SELECTED->ATTENDED/CANCELLED. ATTENDED requires a started event and manager.
+A Volunteer cannot choose another user's identity; managers can select active Volunteer
+targets. Donor registration additionally requires donor.manage and donor-domain scope.
+Registration responses expose IDs/type/status/version/timestamps/actor, no donor contacts.
+
+Allocation: UUID,event/registration/user IDs,responsibility,shift,assigned actor,version,
+status,created_at. Requires selected active Volunteer registration and active membership;
+shift must fit event and not overlap another active shift for that Volunteer. ASSIGNED
+->ACCEPTED/DECLINED by owner; ACCEPTED->COMPLETED by owner/manager; active->CANCELLED
+by manager. Reassignment cancels the old allocation and creates a new one, preserving
+history. Event/registration cancellation cancels active allocations in the same transaction.
+
+TaskFields:title(nonblank<=200),description?(<=5000),priority LOW/NORMAL/HIGH/URGENT,
+aware due_at?. TaskCreate adds domain_id,event_id? (same domain, open event). Task includes
+UUID,scope,creator,timestamps,status/version/reason. OPEN->IN_PROGRESS/CANCELLED;
+IN_PROGRESS->COMPLETED/CANCELLED; completion rejects unfinished active assignments.
+Assignee:{task_id,user_id,assigned_by_user_id,assignment_status,version,assigned_at}.
+Owner ASSIGNED->ACCEPTED/DECLINED, ACCEPTED->COMPLETED; manager may CANCEL. Declined/
+cancelled assignments can be reassigned using their current version. Accepting starts
+the task; finishing its last active assignment completes it. Task/assignment cancellation
+and prior attribution stay recoverable in append-only activity, never deleted.
+
+New default grants: events.view/tasks.view all roles; events.register,
+events.allocations.respond/tasks.respond Volunteer only. Existing explicit management/
+report grants are unchanged. Manager/domain locks, SQL guards and optimistic versions
+protect capacity and state. Assignment notification/outbox/history/audit writes commit
+atomically; payloads contain static generic messages, not donor/patient details.
+`/me/assignments` now includes own event allocations; volunteer task counts use scoped
+actual task data. Event reports aggregate counts without contact fields.
+
+## Phase3G — meetings, audience snapshots and absence
+
+Prefix `/api/v1`; every route requires an active session. New default grants
+meetings.view,attendance.view_own,absence.request are explicit for all roles.
+Existing meetings.manage/attendance.manage/reports.view still require managed owner
+domain. View permission alone never exposes meeting details/URL outside its recipient
+snapshot. Managers use explicit permissions; no hierarchy inheritance is introduced.
+List responses `{items,limit,offset}` use limit1..100/default25,offset>=0.
+
+| Method/path | Permission/scope | Contract |
+|---|---|---|
+| POST /meetings | meetings.manage + owner domain | MeetingCreate ->201 Meeting |
+| GET /meetings | meetings.view, own snapshot or manager | required domain_id,status?,pagination ->MeetingPage |
+| GET /meetings/{id} | same read scope | Meeting (contains private meeting_url only for authorized reader) |
+| PATCH /meetings/{id} | meetings.manage + scope | MeetingFields +version,audience?,reason? ->Meeting |
+| POST /meetings/{id}/state | same manager | `{status,version,reason?}` ->Meeting |
+| GET /meetings/{id}/targeting | same manager | Audience configuration |
+| GET /meetings/{id}/audience | same manager | RecipientPage with user_id,role_snapshot,is_mandatory_snapshot,snapshotted_at |
+| GET /meetings/{id}/attendance | attendance.manage + scope | AttendancePage |
+| GET /meetings/{id}/attendance/me | attendance.view_own + recipient scope | own AttendancePage |
+| PUT /meetings/{id}/attendance/{user_id} | attendance.manage + scope | `{attendance_status,version:0 if absent,reason?}` ->Attendance |
+| GET /meetings/{id}/attendance/{user_id}/history | own recipient or scoped attendance manager | protected AttendanceHistoryPage |
+| POST /meetings/{id}/absence-requests | absence.request + own snapshot, upcoming scheduled meeting | `{reason:8..500 meaningful characters}` ->201 Absence |
+| GET /meetings/{id}/absence-requests | own recipient or scoped attendance manager | AbsencePage; reasons protected to owner/manager |
+| PATCH /meetings/{id}/absence-requests/{request_id} | attendance.manage for decision, absence.request for own withdrawal | `{status:APPROVED/REJECTED/WITHDRAWN,version,reason?}` ->Absence |
+| GET /meetings/{id}/absence-requests/{request_id}/history | same protected owner/manager scope | AbsenceHistoryPage |
+| GET /meetings/{id}/history | meetings.manage + scope | ActivityPage with status/version,changed field names,protected change reason and old/new interval |
+| GET /meetings/{id}/report | reports.view + scope | `{recipients,mandatory,attendance:{status:count},absence_requests:{status:count}}` |
+
+MeetingFields:title(nonblank<=200),description?(<=5000),meeting_mode ONLINE/OFFLINE,
+meeting_url?(http/https),venue?(<=500),aware starts_at/ends_at(end>start),is_mandatory.
+ONLINE requires URL; OFFLINE requires nonblank venue and clears unused URL. Create adds
+domain_id and optional Audience. Meeting includes UUID/domain,fields,status/version,
+cancellation reason,creator/created_at/updated_at. Legacy unknown-domain meetings remain
+LEGACY and inaccessible pending explicit reconciliation; no attendance is fabricated.
+
+Audience:{include_domain_members:true,domain_ids:[],role_ids:[],user_ids:[]}.
+When include_domain_members=true, empty domain_ids defaults to owner domain. Recipient
+set is selected users UNION active members in any target domain matching any supplied
+role; empty role_ids means all roles in those domains. Selected-only requires false,
+nonempty user_ids and no role/domain filters. Domains<=50,roles<=5,users<=500,unique IDs.
+Every target/selected member must be in manager scope. Targeting may change in DRAFT;
+scheduling creates a stable recipient/role/mandatory snapshot. Later memberships,
+roles or new accounts never rewrite it. Config/snapshot SQL guards prevent late changes.
+
+DRAFT->SCHEDULED->COMPLETED; nonterminal->CANCELLED with meaningful reason>=8.
+Scheduled corrections require reason/version and preserve audience/mandatory obligation;
+meeting intervals with recorded attendance cannot change. No clock-based attendance
+inference occurs. Snapshot materialization and generic in-app/outbox fanout commit
+atomically; messages never contain URLs or absence reasons. Empty eligible audience422.
+
+Attendance:{id,meeting_id,user_id,attendance_status:PRESENT/ABSENT/EXCUSED/LATE,
+marked_by_user_id,marked_at,version}. Volunteer cannot self-mark. Non-EXCUSED marking
+requires meeting started. Existing marks require a correction reason>=8 and current
+version; typed immutable history retains prior status/actor/reason. SQL deferred checks
+require matching history for each new mark/correction. Generic audit metadata omits
+reasons and private meeting content. No record means unknown, never automatic ABSENT.
+
+Absence:{id,meeting_id,user_id,reason,status,version,created_at,decided_by_user_id,
+decided_at,decision_reason}. One request per meeting/user. REQUESTED->APPROVED/REJECTED
+by scoped manager with decision reason,or WITHDRAWN by owner before decision. Approval
+inserts EXCUSED plus history atomically; existing attendance returns409 and requires
+the separate audited correction path. No decision may silently overwrite final records.
+Concurrent/stale/terminal requests409; invalid input/transition422; permission403;
+inaccessible records404; expired/missing session401. No hard deletion.
+
+`/me/assignments` includes only the authenticated recipient's upcoming SCHEDULED
+meetings, without meeting URLs. Private history reads remain owner/manager scoped.
+
+
+Phase3G forward0011 additionally enforces decision-reason nonnullness,scoped interval
+ends,target/mandatory snapshot consistency and attendance-bearing interval immutability
+at SQL level. Own attendance-history reads require attendance.view_own just like own
+attendance. No permission grants or API states change in0011.
+
+## Phase3H — targeted notice board
+
+Prefix `/api/v1`;active session required. New notices.view/notices.acknowledge default
+explicitly to all roles. Existing notices.manage defaults Coordinator/YRC Admin/Super
+Admin;Domain Lead gains no implicit grant. Configured Domain Leads remain scoped to
+managed domains;organization-wide notices require a permitted global manager.
+List bounds:limit1..100/default25,offset>=0;typed pages contain items/limit/offset.
+
+| Method/path | Permission/scope | Contract |
+|---|---|---|
+| POST /notices | notices.manage + owner-domain/global scope | NoticeCreate ->201 Notice |
+| GET /notices | notices.view for active recipient board;notices.manage for manage=true | domain_id?,state?,pagination ->NoticePage |
+| GET /notices/{id} | eligible active publication recipient or permitted manager | Notice |
+| PATCH /notices/{id} | scoped notices.manage,draft only | NoticeFields +version,audience? ->Notice |
+| POST /notices/{id}/publish | same manager | `{version}` ->Notice;atomic recipients/outbox |
+| POST /notices/{id}/schedule | same manager | `{version,publish_at:aware future}` ->Notice |
+| POST /notices/{id}/cancel-schedule | same manager | `{version}` ->DRAFT Notice,including blocked schedule |
+| POST /notices/{id}/pin | same manager,active publication | `{version,is_pinned}` ->Notice |
+| POST /notices/{id}/state | same manager | `{version,state:WITHDRAWN/ARCHIVED,reason?}` ->Notice |
+| GET /notices/{id}/targeting | same manager | Audience |
+| GET /notices/{id}/history | same manager | HistoryPage (safe fields/states/attachment IDs,times) |
+| POST /notices/{id}/acknowledge | notices.acknowledge + notices.view + eligible snapshot | `{}` ->Acknowledgement;idempotent while active |
+| GET /notices/{id}/recipients | notices.manage +reports.view + scope | RecipientPage,optional outstanding=true |
+| GET /notices/{id}/acknowledgements | same report authority | same RecipientPage |
+| GET /notices/{id}/acknowledgements/export | same report authority | bounded text/csv;max5000 rows;audited,formula-safe |
+| POST /notices/{id}/attachment | scoped notices.manage,draft only | filename query +bounded raw PDF/JPEG/PNG ->201 Attachment |
+| GET /files/notice-attachments/{asset_id}/content | notices.view + recipient/manager scope | integrity-verified private PDF/image bytes;no public URL |
+
+NoticeFields:title(nonblank1..200),body(nonblank1..20000),expires_at?(aware),requires_ack
+(defaultfalse),is_pinned(defaultfalse). Create adds domain_id?(NULL organization-wide)
+and optional Audience. Notice includes UUID/scope,fields,state/version,is_legacy,
+attachment_file_id,published_at?,publish_at?,creator/timestamps,scheduled_by_user_id?,
+publish_attempt_count,publish_blocked,next_publish_attempt_at,last_publish_error?.
+It never returns storage keys/paths or tokens. Last errors are safe codes only.
+
+Audience:{all_active:false,include_filter_members:true,domain_ids:[],role_ids:[],user_ids:[]}.
+all_active=true is organization-wide only and cannot combine filters. Otherwise recipients
+are selected users UNION filter matches:active users in any configured domain AND any
+supplied role. Empty role rows means all roles. Empty domains defaults to owner domain
+for scoped notices;global notices with no domain filter target all active users,including
+authorized accounts without a domain membership. Selected-only mode sets
+include_filter_members=false and requires only nonempty user_ids. IDs unique,max50
+ domains/5 roles/500 users. Every target must be inside actor's configured manager scope.
+
+New notices:DRAFT->PUBLISHED or DRAFT->SCHEDULED->PUBLISHED;cancel schedule->DRAFT;
+PUBLISHED->WITHDRAWN/EXPIRED;DRAFT/WITHDRAWN/EXPIRED/LEGACY->ARCHIVED. Published content,
+audience and required-ack obligation are frozen;pin/unpin is independently versioned.
+Withdrawal reason>=8 required. Expired/withdrawn notices never appear on the active board;
+nonmanager detail/download/ack routes also enforce current publication/expiry.
+
+A standalone notification worker polls SQL schedules and expiry even when FCM is
+disabled. Publication creates one deterministic recipient/role/ack snapshot and generic
+in-app/outbox events transactionally. SKIP LOCKED rows and versions prevent duplicates.
+Scheduled actor authority is rechecked at execution;revocation parks blocked work with
+AUTHORITY_REVOKED. Bounded retry/backoff records NO_RECIPIENTS/PUBLISH_FAILED and blocks
+at configured maximum (YRC_NOTICE_PUBLISH_MAX_ATTEMPTS,default5). Manager may cancel,
+review and reschedule;work is retained. Missed schedules that already expired become
+EXPIRED with no invented publication timestamp,recipients or notifications.
+
+Acknowledgement:{notice_id,user_id,acknowledged_at};identity comes only from Principal.
+Requires snapshot requires_ack=true,active publication and explicit own permission.
+Unique notice/user prevents concurrent duplicates;history and acknowledgements are SQL
+immutable. RecipientPage adds recipient_count,acknowledged_count,outstanding_count;
+items contain user UUID,role snapshot,ack requirement/origin/snapshot time and optional
+ack timestamp. Outstanding refers to the publication snapshot,not mutable memberships.
+Exports use stable UUID/role/time columns,omit contacts and return413 above5000 rows.
+
+Attachment:{id,mime_type,size_bytes,sha256}. Upload uses existing actual signature,
+PDF/image parsing,size/pixel/path checks;NOTICE_ATTACHMENT only,no OCR. Draft replacement
+preserves old/new references in immutable history. Downloads authorize the current
+attachment and verify SHA/size/backend. Database errors after storage retain private
+objects,including uncertain commits;operator reconciliation remains required. No public
+objects or unrestricted historical draft downloads. OpenAPI describes binary and CSV
+content types explicitly. Standard errors401/403/404/409/422,unsupported types415,
+size/export limit413,storage integrity/unavailability503.
+
+Legacy published notices import current authorized active readers at migration0012,
+marked LEGACY_CURRENT_ACCESS with actual migration timestamp. This preserves current
+no-role/all-active and role-filter visibility;it is not evidence of original historical
+delivery. No legacy notification replay,acknowledgement or actor is fabricated. Unknown
+unpublished lifecycle remains LEGACY for manager reconciliation. Original publication
+timestamps,including unknown NULL,are retained. Historical snapshots never change with
+later role/domain membership updates.
+
+## Phase3I — scoped reporting,audit,encrypted backups and staged recovery
+
+All routes below have prefix `/api/v1`. No endpoint accepts database URLs,paths,
+storage keys,shell arguments or external credentials. Unauthenticated401;permission403;
+unknown/out-of-scope404;stale/state/idempotency conflict409;invalid input422;export
+limit413. List limits1..100(default25),offset>=0 unless cursor pagination is stated.
+No new role grants are introduced;explicit existing permissions remain authoritative.
+
+### Reports and safe audit queries
+
+| Method/path | Permission/scope | Query/response |
+|---|---|---|
+| GET /reports/overview | reports.view,managed domain or explicit global scope | Required aware starts_at/ends_at,optional domain_id;Overview |
+| GET /reports/volunteer-contributions | same | Same bounds plus limit/offset;ContributionPage |
+| GET /reports/export | same | Same required bounds;bounded text/csv,transactionally audited |
+| GET /audit | audit.view,managed domain or explicit global scope | limit,before_id,actor_id,action,entity_type,entity_id,starts_at,ends_at;AuditPage |
+
+Range is start-inclusive/end-exclusive,positive,maximum YRC_REPORT_MAX_RANGE_DAYS
+(default366). Naive times are invalid. Domain Lead must supply managed domain_id;
+Coordinator/YRC Admin/Super Admin can use their configured global scope. No hierarchy
+permission inheritance. Current memberships are explicitly current counts,not historical
+claims. Donation date uses organization calendar (Asia/Kolkata) before timestamp bounds.
+
+Overview contains domain_id,starts_at,ends_at,metrics map of typed category/status counts,
+donated_units and the nonmedical tracking label. Categories cover requests,donors,
+completed donations,blood groups,goodies,current Volunteer memberships,coordination,
+matches,events,registrations,allocations,tasks,meetings,attendance,absence requests,
+notices and acknowledgements. Matches/tags are never counted as completed donations.
+Contributions contain only user_id and numeric self_donations,arranged_donations,
+recorded_donations,request_participations,event_allocations,task_assignments,
+attendance_marks;tag alone does not establish actual participation. Response
+{items,limit,offset}. No contact/patient fields or meeting URLs.
+CSV columns source,id,occurred_at,state;maximum YRC_REPORT_EXPORT_LIMIT(default5000),
+no silent truncation. Shared renderer protects formula cells. Export audit stores count
+and scope IDs only. Patient,donor-contact and document exports are not implemented.
+
+Audit response {items,next_before_id};each event contains id,actor_user_id,action,
+entity_type,entity_id,domain_id,after_data,created_at. Projection allowlists safe IDs,
+counts,states,changed-field names and configured permission keys;arbitrary free text,
+contacts,raw legacy JSON and reasons are excluded. Unknown actions/entities are labelled
+legacy rather than echoed. New writes capture known domain;old unknown domains remain
+NULL,visible only to authorized global audit readers. Cursor is strictly descending ID.
+UPDATE/DELETE/TRUNCATE are SQL-blocked;no generic audit mutation API exists.
+
+### Backup and restore APIs
+
+| Method/path | Permission/role | Contract |
+|---|---|---|
+| POST /backups | backup.manage + literal Super Admin | {idempotency_key:UUID};202 Backup(QUEUED) |
+| GET /backups | backup.view | optional status,limit,offset;BackupPage |
+| GET /backups/worker-health | backup.view | {state,last_seen_at,safe_error_code} |
+| GET /backups/{id} | backup.view | Backup |
+| GET /backups/{id}/history | backup.view | {items:BackupActivity[],limit,offset} |
+| POST /restores | backup.manage + literal Super Admin | {idempotency_key,backup_run_id,reason};202 Restore(REQUESTED) |
+| GET /restores | same | {items:Restore[],limit,offset} |
+| GET /restores/{id} | same | Restore |
+| POST /restores/{id}/decision | same,distinct from initiator | {version,decision:APPROVE/REJECT,reason};Restore |
+| GET /restores/{id}/history | same | {items:RestoreActivity[],limit,offset} |
+
+Default backup.view=YRC Admin/Super Admin;backup.manage=Super Admin. A configured
+permission alone never substitutes for the literal restore-role requirement. Reasons
+trim to8..500 characters;client actor IDs/commands/extra fields422. Idempotency keys
+repeat the same request;different context409. Approval requires active distinct SA
+and current version;repeated/stale decision409. No self-approval or implicit hierarchy.
+
+Backup fields:id,backup_type,status,version,is_legacy,queued_at,started_at,
+completed_at,triggered_by_user_id,checksum_sha256,size_bytes,storage_backend,
+encryption_algorithm,encryption_key_id,verified_at,source_revision,attempt_count,
+max_attempts,next_attempt_at,safe_error_code,retired_at. storage_key,namespace,URLs,
+credentials,raw tool errors and lease tokens are never returned. Page={items,limit,offset}.
+Activity:id,backup_run_id,actor_user_id,event_type,old_status,new_status,version,
+safe_error_code,created_at. Old legacy rows retain unknown/unverified metadata.
+
+Restore fields:id,backup_run_id,initiated_by_user_id,approved_by_user_id,status,reason,
+approval_reason,approved_at,pre_backup_run_id,started_at,completed_at,created_at,version,
+is_legacy,source_revision,validated_revision,staging_verified_at,staging_checks,
+safe_error_code. Detailed reasons are exposed only through SA-scoped recovery APIs,
+never generic audit/inbox. RestoreActivity substitutes restore_id for backup_run_id.
+
+Backup QUEUED->RUNNING->SUCCEEDED or bounded retry QUEUED/terminal FAILED;expired leases
+recover with new fencing token. Verified SUCCEEDED->RETIRING->RETIRED only under
+configured retention and no active restore reference. Retiring commits before deletion.
+A success means actual encrypted upload/download/hash/decrypt verification,not queueing.
+
+Restore REQUESTED->APPROVED/REJECTED;APPROVED->PRE_BACKUP->RUNNING->STAGED. Failed
+pre-backup may become FAILED;revoked authority or ambiguous execution becomes BLOCKED.
+A verified encrypted pre-backup is mandatory. STAGED includes actual source/revision and
+{live:200,ready:200,unauthenticated:401} after isolated pg_restore/Alembic/Uvicorn checks.
+It never means production cutover. Expired RUNNING is blocked rather than destructively
+retried. There is no source-overwrite or arbitrary target endpoint. Historical legacy
+SUCCEEDED records are preserved but not manufactured by the new workflow.
+
+Workers execute independently of Uvicorn. Backup disabled keeps jobs queued and reports
+DISABLED,not success. Push/OCR/live S3 acceptance is separate. Native privilege separation,
+key custody,offsite storage,retention,staging isolation and manual production cutover are
+documented in [operator runbook](backup-recovery-runbook.md). Private file reconciliation
+is dry-run/operator-assisted only;negative references never authorize automatic deletion.

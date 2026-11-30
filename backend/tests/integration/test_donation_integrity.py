@@ -271,12 +271,12 @@ def test_0006_upgrade_preserves_history_or_refuses_inconsistent_legacy_data(api,
                     as caught:
                 with engine.begin() as conn:
                     cfg.attributes["connection"] = conn
-                    command.upgrade(cfg, "head")
+                    command.upgrade(cfg, "0006")
             assert caught.value.sqlstate == "P0001"
         else:
             with engine.begin() as conn:
                 cfg.attributes["connection"] = conn
-                command.upgrade(cfg, "head")
+                command.upgrade(cfg, "0006")
         with engine.connect() as conn:
             after = [dict(r) for r in conn.execute(text("SELECT * FROM donations ORDER BY id"))
                      .mappings()]

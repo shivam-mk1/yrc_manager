@@ -1,0 +1,22 @@
+[Unit]
+Description=YRC durable notification delivery
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=yrc
+Group=yrc
+WorkingDirectory=/srv/yrc/backend
+EnvironmentFile=/etc/yrc/backend.env
+ExecStart=/srv/yrc/.venv/bin/python -m yrc.modules.notifications.worker
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

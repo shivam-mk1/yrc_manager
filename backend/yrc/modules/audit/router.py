@@ -1,28 +1,41 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import Engine, text
+from pydantic import AwareDatetime
+from sqlalchemy import Engine
 
 from yrc.core.db import get_engine
 from yrc.modules.access.dependencies import require
 from yrc.modules.access.policy import Principal
+from yrc.modules.audit import service
+from yrc.modules.audit.contracts import AuditPage
 
 router = APIRouter(prefix="/audit", tags=["Audit"])
 
 
-@router.get("")
+@router.get("", response_model=AuditPage)
 def audit(
     actor: Annotated[Principal, Depends(require("audit.view"))],
     engine: Annotated[Engine, Depends(get_engine)],
     before_id: Annotated[int | None, Query(ge=1)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    actor_id: UUID | None = None,
+    action: Annotated[str | None, Query(max_length=80)] = None,
+    entity_type: Annotated[str | None, Query(max_length=80)] = None,
+    entity_id: UUID | None = None,
+    starts_at: AwareDatetime | None = None,
+    ends_at: AwareDatetime | None = None,
 ):
-    with engine.connect() as conn:
-        rows = conn.execute(text("""
-            SELECT id, actor_user_id, action, entity_type, entity_id, after_data, created_at
-            FROM audit_logs WHERE
-                (CAST(:cursor AS bigint) IS NULL OR id < CAST(:cursor AS bigint))
-            ORDER BY id DESC LIMIT :limit
-        """), {"cursor": before_id, "limit": limit}).mappings().all()
-    return {"items": [dict(r) for r in rows],
-            "next_before_id": rows[-1]["id"] if len(rows) == limit else None}
+    return service.listing(
+        engine,
+        actor,
+        limit,
+        before_id,
+        actor_id,
+        action,
+        entity_type,
+        entity_id,
+        starts_at,
+        ends_at,
+    )

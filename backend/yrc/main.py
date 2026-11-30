@@ -14,14 +14,23 @@ from yrc.core.db import SCHEMA_REVISION, get_engine
 from yrc.core.errors import ServiceError
 from yrc.modules.audit.router import router as audit_router
 from yrc.modules.auth.router import router as auth_router
+from yrc.modules.backups.router import router as backups_router
 from yrc.modules.donations.router import router as donations_router
 from yrc.modules.donors.router import router as donors_router
+from yrc.modules.events.router import router as events_router
 from yrc.modules.files.router import router as files_router
+from yrc.modules.meetings.router import router as meetings_router
+from yrc.modules.notices.router import file_router as notice_files_router
+from yrc.modules.notices.router import router as notices_router
+from yrc.modules.notifications.router import device_router
 from yrc.modules.notifications.router import router as notifications_router
 from yrc.modules.ocr.router import router as ocr_router
+from yrc.modules.reports.router import router as reports_router
 from yrc.modules.requests.coordination_router import router as coordination_router
 from yrc.modules.requests.router import router as requests_router
+from yrc.modules.tasks.router import router as tasks_router
 from yrc.modules.users.router import router as users_router
+from yrc.modules.volunteers.router import router as volunteers_router
 
 logger = logging.getLogger("yrc.api")
 
@@ -29,14 +38,17 @@ logger = logging.getLogger("yrc.api")
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
-        title="YRC KIIT API", version="0.1.0",
+        title="YRC KIIT API",
+        version="0.1.0",
         docs_url="/api/docs" if settings.enable_api_docs else None,
         redoc_url=None,
         openapi_url="/api/openapi.json" if settings.enable_api_docs else None,
     )
     app.add_middleware(
-        CORSMiddleware, allow_origins=settings.cors_origins,
-        allow_credentials=False, allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
@@ -61,8 +73,9 @@ def create_app() -> FastAPI:
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
         # FastAPI's default includes invalid input values (including secrets).
-        errors = [{"loc": e["loc"], "type": e["type"], "msg": "Invalid value"}
-                  for e in exc.errors()]
+        errors = [
+            {"loc": e["loc"], "type": e["type"], "msg": "Invalid value"} for e in exc.errors()
+        ]
         return JSONResponse(status_code=422, content={"detail": errors})
 
     @app.exception_handler(IntegrityError)
@@ -99,6 +112,15 @@ def create_app() -> FastAPI:
     app.include_router(requests_router, prefix="/api/v1")
     app.include_router(coordination_router, prefix="/api/v1")
     app.include_router(notifications_router, prefix="/api/v1")
+    app.include_router(device_router, prefix="/api/v1")
     app.include_router(donations_router, prefix="/api/v1")
     app.include_router(donors_router, prefix="/api/v1")
+    app.include_router(volunteers_router, prefix="/api/v1")
+    app.include_router(events_router, prefix="/api/v1")
+    app.include_router(tasks_router, prefix="/api/v1")
+    app.include_router(meetings_router, prefix="/api/v1")
+    app.include_router(notices_router, prefix="/api/v1")
+    app.include_router(notice_files_router, prefix="/api/v1")
+    app.include_router(backups_router, prefix="/api/v1")
+    app.include_router(reports_router, prefix="/api/v1")
     return app

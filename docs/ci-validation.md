@@ -1,6 +1,6 @@
 # Backend CI validation
 
-## Latest Phase 3B run — terminal-request test setup failure
+## Historical Phase3B run — terminal-request test setup failure
 
 User-supplied [run 46138244987](https://github.com/shivam-mk1/yrc_manager/actions/runs/46138244987)
 for `aacc213f8dc04f4825f23657a98475a74774c333` finished with **191 passed,
@@ -87,3 +87,46 @@ Local focused/full PostgreSQL retries were blocked by the missing test DB setup
 and denied socket access; Ruff is unavailable, compileall passed, and 45 local unit
 tests passed. These do not establish a green replacement CI run. See
 `phase3a-validation.md`. Flutter and Phase 3B remain on hold until a new full run passes.
+
+
+## Accepted Phase 3C remote baseline
+
+User-verified successful run [46365600188](https://github.com/shivam-mk1/yrc_manager/actions/runs/46365600188)
+corresponds to commit `97437f641529cb8e2d361aaadc57674c086823ea`: fresh PostgreSQL16
+migration through 0006, 119 unit + 240 integration =359 passed, zero failed/skipped,
+actual Uvicorn/HTTP probes, Ruff and compilation passed. Local HEAD/origin main
+matched that SHA at the start of Phase 3D. Direct run API metadata was unavailable;
+this entry attributes remote results to supplied verified evidence. New local work
+has not been committed or submitted to CI.
+
+## Phase3D–3I local gates and pending authorized delivery
+
+Each increment passed before the next began:
+
+| Phase | Head | Unit | PostgreSQL | Total | Failed/skipped |
+|---|---|---:|---:|---:|---|
+| 3D |0007|130|260|390|0/0|
+| 3E |0008|136|277|413|0/0|
+| 3F |0009|142|304|446|0/0|
+| 3G |0011|150|331|481|0/0|
+| 3H |0012|163|363|526|0/0|
+| 3I |0013|174|395|569|0/0|
+
+Fresh isolated-schema migration and actual previous-head upgrade,real HTTP200/200/401,
+Ruff,compilation and whitespace passed for every increment. The local full gate at0013
+ran309.12s with428 unsuppressed warnings. Design/phase-specific validation documents
+preserve historical failures and evidence. Migrations0001–0006 remain unchanged.
+
+Workflow installation now includes test,backup extras and PostgreSQL16 client utilities;
+it creates a second isolated staging DB on the same temporary PG16 service. Strict
+whole-fresh DB migration remains the default CI command. Actual pg_dump/encrypted
+storage/staging pg_restore/HTTP tests and previous-head upgrades run in the full suite.
+No additional external service/production credential is required. Logs/JUnit/dependency
+versions remain uploaded with14-day retention. Missing integration prerequisites or
+ANY skipped case fail the gate;no filter weakens tests or hides warnings.
+
+These are local results,not a new remote run. HEAD remains the accepted baseline
+97437f641529cb8e2d361aaadc57674c086823ea;no new commit/push is authorized or performed.
+A final exact-SHA GitHub Actions URL can only be supplied after later authorized delivery.
+Live providers,production offsite backup/ACLs/key escrow and controlled cutover remain
+separate deployment acceptance,not implied by the synthetic local/CI workflow.

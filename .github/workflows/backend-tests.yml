@@ -40,6 +40,7 @@ jobs:
     env:
       YRC_DATABASE_URL: postgresql+psycopg://yrc_test:yrc-ci-only-password@127.0.0.1:5432/yrc_ci_clean
       YRC_TEST_DATABASE_URL: postgresql+psycopg://yrc_test:yrc-ci-only-password@127.0.0.1:5432/yrc_ci_clean
+      YRC_TEST_STAGING_DATABASE_URL: postgresql+psycopg://yrc_test:yrc-ci-only-password@127.0.0.1:5432/yrc_ci_staging
       YRC_ALLOW_TEST_DATABASE: '1'
       YRC_ENVIRONMENT: test
       YRC_ENABLE_API_DOCS: 'false'
@@ -66,13 +67,24 @@ jobs:
           python -m venv .venv
           echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
           .venv/bin/python -m pip install 'setuptools>=75,<81' wheel
-          .venv/bin/python -m pip install -e './backend[test]'
+          .venv/bin/python -m pip install -e './backend[test,backup]'
           .venv/bin/python -m pip check
+      - name: Ensure PostgreSQL 16 client utilities for real backup and staging tests
+        run: |
+          if [[ ! -x /usr/lib/postgresql/16/bin/pg_dump || ! -x /usr/lib/postgresql/16/bin/pg_restore ]]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client-16
+          fi
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+          /usr/lib/postgresql/16/bin/pg_dump --version
+          /usr/lib/postgresql/16/bin/pg_restore --version
       - name: Record resolved dependency versions
         run: |
           mkdir -p ci-artifacts
           python -m pip freeze --exclude-editable > ci-artifacts/resolved-dependencies.txt
           python -m yrc.validate --preflight-only
+      - name: Prepare isolated restore staging database on temporary CI service
+        run: python scripts/prepare_test_staging.py
       - name: Migrate a completely fresh PostgreSQL 16 database
         run: python scripts/check_fresh_database.py 2>&1 | tee ci-artifacts/migrations.log
       - name: Start API and test real HTTP liveness and database readiness
@@ -87,6 +99,8 @@ jobs:
       - name: Compile Python
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: python -m compileall -q yrc tests migrations scripts
+      - name: Whitespace integrity
+        run: git diff --check
       - name: Preserve actual validation evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7

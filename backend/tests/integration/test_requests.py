@@ -395,7 +395,7 @@ def test_filters_and_pagination(api):
 def test_creation_permission_does_not_require_domain_membership(api):
     from sqlalchemy import text
     with api["engine"].begin() as conn:
-        conn.execute(text("DELETE FROM user_domains WHERE user_id=:user"),
+        conn.execute(text("UPDATE user_domains SET is_active=FALSE WHERE user_id=:user"),
                      {"user": api["accounts"]["Volunteer"]["id"]})
     auth = headers(api)
     asset = upload(api, auth).json()

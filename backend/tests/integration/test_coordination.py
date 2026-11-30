@@ -111,7 +111,8 @@ def test_invalid_tag_target_creates_nothing(coordination, invalid):
         if invalid == "inactive":
             conn.execute(text("UPDATE users SET is_active=FALSE WHERE id=:id"), {"id": target})
         elif invalid == "unrelated":
-            conn.execute(text("DELETE FROM user_domains WHERE user_id=:id"), {"id": target})
+            conn.execute(text("UPDATE user_domains SET is_active=FALSE WHERE user_id=:id"),
+                         {"id": target})
         elif invalid == "non_volunteer":
             target = api["accounts"]["Coordinator"]["id"]
         else:
@@ -407,7 +408,8 @@ def test_database_enforces_participant_activation_invariants(coordination, inval
         if invalid == "non_volunteer":
             user = api["accounts"]["Coordinator"]["id"]
         elif invalid == "unrelated":
-            conn.execute(text("DELETE FROM user_domains WHERE user_id=:id"), {"id": user})
+            conn.execute(text("UPDATE user_domains SET is_active=FALSE WHERE user_id=:id"),
+                         {"id": user})
         else:
             conn.execute(text("UPDATE blood_requests SET status='FULFILLED' WHERE id=:id"),
                          {"id": request["id"]})

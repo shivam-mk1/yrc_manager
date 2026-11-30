@@ -1,4 +1,10 @@
-# Phase 3B validation — not complete
+# Phase3B validation — accepted baseline regressions
+
+Current evidence:user-verified successful CI[46365600188](https://github.com/shivam-mk1/yrc_manager/actions/runs/46365600188)
+at commit97437f641529cb8e2d361aaadc57674c086823ea includes all Phase3B regressions:
+119 unit+240 PostgreSQL integration=359 passed,zero skipped,head0006,HTTP/Ruff/compile passed.
+The failed-run and environment records below are historical and preserved,not the current status.
+Phase3D–3I changes are separate uncommitted local work,with no new CI claim.
 
 ## CI run 46138244987 and terminal-request fixture correction
 

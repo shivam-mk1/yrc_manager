@@ -21,6 +21,7 @@ def main():
         return 2
     requirements = project["project"]["dependencies"] + \
         project["project"]["optional-dependencies"]["test"] + \
+        project["project"]["optional-dependencies"]["backup"] + \
         project["build-system"]["requires"]
     errors = []
     for value in requirements:

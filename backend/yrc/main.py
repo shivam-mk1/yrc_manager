@@ -14,6 +14,8 @@ from yrc.core.db import SCHEMA_REVISION, get_engine
 from yrc.core.errors import ServiceError
 from yrc.modules.audit.router import router as audit_router
 from yrc.modules.auth.router import router as auth_router
+from yrc.modules.donations.router import router as donations_router
+from yrc.modules.donors.router import router as donors_router
 from yrc.modules.files.router import router as files_router
 from yrc.modules.notifications.router import router as notifications_router
 from yrc.modules.ocr.router import router as ocr_router
@@ -97,4 +99,6 @@ def create_app() -> FastAPI:
     app.include_router(requests_router, prefix="/api/v1")
     app.include_router(coordination_router, prefix="/api/v1")
     app.include_router(notifications_router, prefix="/api/v1")
+    app.include_router(donations_router, prefix="/api/v1")
+    app.include_router(donors_router, prefix="/api/v1")
     return app

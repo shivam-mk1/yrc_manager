@@ -13,6 +13,7 @@ build/
 htmlcov/
 validation-results.xml
 backend/ci-artifacts/
+/phase3c-validation-run.log
 *.dump
 *.backup
 local-data/

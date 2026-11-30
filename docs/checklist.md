@@ -1,6 +1,6 @@
 # Implementation checklist
 
-Status is evidence-based. Unchecked items are not implemented.
+Status is evidence-based. Unchecked items are not implemented or not yet validated, as stated by each item.
 
 ## Phase 1 — analysis
 - [x] Inspect repository and ancestor instructions (no AGENTS.md found).
@@ -50,21 +50,23 @@ S3 deployment acceptance remain unchecked and are not implied by adapter tests.
 - [x] 29 new unit cases and 39 real-PostgreSQL integration cases implemented.
 - [x] Offline PostgreSQL 16 DDL/legacy-backfill/state assertions (limited SQL evidence).
 - [x] API/architecture/operations and validation documentation.
-- [ ] Full Alembic fresh upgrade through 0004 via normal database connection.
-- [ ] Focused/full PostgreSQL integration and real HTTP smoke pass, zero skips.
-- [ ] Ruff execution passes (compilation/Flake8 currently pass).
+- [x] Normal fresh Alembic upgrade includes 0004 through head 0005 (2026-11-29 local acceptance).
+- [x] Full PostgreSQL suite and real HTTP smoke pass, zero skips (2026-11-29 local acceptance).
+- [x] Ruff and compilation pass (2026-11-29 local acceptance).
 - [ ] Commit after all required local checks pass; push and inspect exact-SHA green CI.
 
-Phase 3B is not complete. No commit or next increment while required checks are blocked.
+Phase 3B local regression validation passed in the Phase 3C run: all 39 coordination
+integration cases passed. A new exact-SHA GitHub Actions run remains unverified.
+Phase 3C local acceptance is tracked below.
 See phase3b-validation.md.
 
 ## Phase 3 — operational APIs (increment order)
 - [x] Private upload finalization, OCR jobs and manually reviewed blood requests (Phase 3A CI).
-- [ ] Scoped request views, tagging/removal, independent participation and activity.
+- [x] Scoped request views, tagging/removal, independent participation and activity.
 - [ ] Transactional in-app notifications, push adapter, outbox worker and retries.
-- [ ] Donor matches separately from completed Self/Arranged donations.
-- [ ] Donor search/history, calendar intervals, optional post-donation photograph.
-- [ ] Atomic goodies handover and separately authorized audited overrides.
+- [x] Donor matches separately from completed Self/Arranged donations.
+- [x] Donor search/history, calendar intervals, optional post-donation photograph.
+- [x] Atomic goodies handover and separately authorized audited overrides.
 - [ ] Volunteer administration, availability and assignments.
 - [ ] Events/camps, registrations, allocations, tasks and reports.
 - [ ] Meetings, audiences, attendance and absence requests.
@@ -94,3 +96,39 @@ See phase3b-validation.md.
 - [ ] Dependency/security review and production identity separation.
 - [ ] Backup encryption, restoration drill and recovery evidence.
 - [ ] Production acceptance and release checklist completed.
+
+
+## Phase 3C — donor/match/donation/goodies backend (renewed local acceptance at 0006)
+- [x] Inspect clean main at 6763029343c78cf3eafa603a53e4cb23dd9f41d2; preserve existing work.
+- [x] Record architecture, privacy, transaction and migration design before implementation.
+- [x] Forward-only migration 0005; preserve migrations 0001–0004 and all older tests.
+- [x] Paginated donor directory, scoped contacts/history, identity reuse and deactivation.
+- [x] Versioned request matches and separate typed append-only match history.
+- [x] SELF/ARRANGED recording, immutable identity/interval snapshots and atomic match completion.
+- [x] Dynamic calendar-month tracking with explicit nonmedical label.
+- [x] Optional recorder-owned private JPEG/PNG attachments, retrieval audit and safe cleanup.
+- [x] Permission-specific goodies queue, routine provision and reasoned reset/history.
+- [x] 45 new unit and 106 new real PostgreSQL integration cases executed and passed.
+- [x] 119 unit tests passed; zero unit skips.
+- [x] Fresh SQL 0001–0005, workflow/constraint and legacy-upgrade assertions passed on isolated PostgreSQL 16.
+- [x] Python compilation and git diff whitespace checks passed.
+- [x] Historical fresh Alembic upgrade through 0005 passed; preserved unchanged.
+- [x] Historical 0005 suite: 119 unit + 226 integration = 345 passed, zero skipped; review later found two uncovered defects.
+- [x] Actual Uvicorn startup, live/ready 200 and unauthenticated auth/me 401.
+- [x] Ruff passes in the official gate; compilation passes separately.
+- [x] P1: explicit transaction/commit-attempt tracking; delete only after acknowledged rollback before commit.
+- [x] P1: five real PostgreSQL uncertainty regressions, plus existing successful/failure photo cases.
+- [x] P2: person-ID check in service, SQL guard in 0006, and atomic same-person rejection.
+- [x] P2: preserve different-member/external ARRANGED and existing SELF behavior.
+- [x] Preserve applied migrations 0001–0005; 0006 adds a guard without replacing earlier triggers.
+- [x] Fresh base -> 0006 in the initially empty test database; existing validation database 0005 -> 0006.
+- [x] Rich-history upgrades preserve valid records or safely refuse inconsistent legacy data.
+- [x] Renewed full gate: 119 unit + 240 integration = 359 passed, zero failures/errors/skips.
+- [x] Actual HTTP live/ready 200 and unauthenticated auth/me 401, Ruff, compilation and whitespace checks.
+- [x] Restore original Compose port mapping and narrowly ignore the root raw validation log.
+- [x] Original 345-test evidence and 233 warnings preserved; new 251 warnings retained without suppression.
+- [ ] Automatic private-orphan reconciliation/retention policy (not implemented; operator responsibility).
+- [ ] Exact working-tree revision receives passing GitHub Actions evidence after authorized delivery.
+
+No commit/push is authorized for Phase 3C. No Flutter or subsequent phase is started.
+See phase3c-validation.md for actual commands, blocked attempts and deployment requirements.

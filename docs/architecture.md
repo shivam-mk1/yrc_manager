@@ -142,3 +142,71 @@ Notifications are PostgreSQL-only, recipient-scoped and use static non-sensitive
 Coordination notifications use NOT_REQUIRED for push; external delivery/outbox/credentials
 remain future infrastructure. No additional service or Python dependency is introduced.
 See [validation evidence and blockers](phase3b-validation.md) before advancing increments.
+
+
+## Phase 3C — donor and donation operations (renewed local acceptance through 0006)
+
+[Design](phase3c-design.md) extends SQLAlchemy Core services with `donors` and
+`donations` modules, registered in the existing FastAPI factory. No framework,
+dependency, authentication mechanism or role grant is replaced. The migration
+head/readiness requirement is 0006; migrations 0001–0005 remain byte-identical.
+
+`people` remains the identity registry, with one donor profile per person and an
+optional independent YRC account. Identity writes acquire a registry advisory lock,
+then normalized contact locks and person/profile locks. Ambiguous contacts require
+explicit reconciliation; phone equality never merges people. Directory DTOs omit
+contacts. Scoped detail access uses donor management, own identity or a matched
+request plus the existing sensitive_access policy. Participation adds no directory
+permission. Identity reuse during arranged entry requires the supplied complete
+identity and an explicit matching reference, without donor.manage.
+
+Request operations lock the request before the match, identity and donation.
+Versions reject stale match changes. DONATED is only produced inside the completed
+donation transaction; deferred SQL constraints require the corresponding immutable
+same-request/same-donor donation at commit. Match activity has its own typed table,
+not request_activity participation states. Snapshot/date/type/units/attribution
+updates and historical deletion are prohibited at SQL level.
+
+Current interval rules are queried from PostgreSQL. Applied months/category are
+snapshotted per donation and never rewritten. Latest tracking estimates use those
+historical values with deterministic date/created_at/id ordering and calendar-month
+clamping. Directory also exposes the current configured months separately. Estimates
+are explicitly organizational tracking, never medical clearance.
+
+Photos reuse private Storage and the existing signature/decoder/pixel/hash checks,
+but are classified DONATION_PHOTO and create no OCR job. Only the recorder attaches
+one image; scoped managers or recorder retrieve it. Bytes are stored before the
+asset/attachment/audit transaction. Explicit transaction handling only permits cleanup
+on positively acknowledged rollback before any commit attempt. Failed commit/rollback
+acknowledgements, invalidated connections and unknown outcomes retain private bytes;
+a separate connection's absence query is never sufficient to delete. Private orphan
+reconciliation remains an operator responsibility; no automatic cleanup worker exists.
+Goodies operations use a donation lock and conditional update, immutable versioned
+events and audit in one transaction. Domain Lead routine grants, Coordinator
+monitoring and administrative override grants remain unchanged. Overrides reset
+PROVIDED to PENDING with a reason; a separate routine handover is still required.
+
+Migration 0005 adds nullable legacy domain/creator metadata, active/version fields,
+retry/match/photo uniqueness, restrictive relationships, immutable event tables,
+state guards and deferred event-chain/completion checks. Existing known request
+links supply legacy donation domains. Legacy history is labelled LEGACY_SNAPSHOT,
+with unknown actor left NULL. Conflicting old relationships/duplicates stop migration
+for operator reconciliation; no row is deleted or attributed to an invented actor.
+Downgrade uses forward correction or verified recovery. See [validation](phase3c-validation.md).
+
+
+Migration 0006 corrects an invariant missed by the original 345-test gate: ARRANGED
+must identify a different person from the authenticated arranger. The service checks
+users.person_id against donor_profiles.person_id before insertion; an additional SQL
+trigger independently prevents bypass, without replacing prior donation guards. Old
+inconsistent entries stop migration for audited reconciliation. Another post-gate
+finding corrected uncertain-commit photo compensation; permanent real PostgreSQL
+fault-injection tests cover late commit and lost acknowledgements. Historical 0005
+acceptance evidence remains recorded, alongside renewed 0006 acceptance results.
+
+
+Renewed local acceptance passed 119 unit + 240 PostgreSQL integration = 359 cases,
+zero skips, plus fresh base/0005 upgrade paths, real HTTP, Ruff and compilation.
+The original 345-case pass is preserved but did not cover the two review findings.
+Raw evidence is ignored; curated summaries and the immutable forward migrations
+remain version-controlled. There is no automatic private-orphan reconciliation worker.

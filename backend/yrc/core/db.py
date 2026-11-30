@@ -4,7 +4,7 @@ from sqlalchemy import Engine, create_engine
 
 from yrc.core.config import get_settings
 
-SCHEMA_REVISION = "0004"
+SCHEMA_REVISION = "0006"
 
 
 @lru_cache

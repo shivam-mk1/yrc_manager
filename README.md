@@ -2,7 +2,12 @@
 
 This repository contains the supplied references, the CI-validated backend
 foundation and verified Phase 3A blood-request backend. Phase 3B coordination and
-in-app notifications are implemented with validation pending. Later modules and Flutter remain on hold.
+in-app notifications and Phase 3C donor/matching/donation/photo/goodies APIs passed
+renewed local acceptance after review corrections: 119 unit + 240 PostgreSQL
+integration = 359 passed, zero skipped; fresh/upgrade migration 0006, actual HTTP,
+Ruff and compilation passed. The original 345-test run remains historical evidence;
+review found two uncovered defects, now fixed with permanent regressions. No new CI
+run, commit or push is claimed. Flutter remains on hold.
 
 Read [architecture and schema review](docs/architecture.md), the
 [development checklist](docs/checklist.md) and [API documentation](docs/api.md).
@@ -23,7 +28,11 @@ is byte-identical to `app/yrc_kiit_schema.sql`.
 - Private requisition uploads, durable OCR processing, reviewed request creation,
   scoped document access, minimized request listings and request history (Phase 3A).
 - Versioned volunteer coordination, independent participation, safe activity history
-  and transactional in-app notifications (Phase 3B, validation pending).
+  and transactional in-app notifications (Phase 3B, local regression validation passed).
+- Donor directory with scoped contacts, safe explicit identity reuse, separate donor
+  matches and immutable SELF/ARRANGED donations, calendar tracking snapshots, optional
+  private photos and permission-specific goodies operations (Phase 3C, local acceptance passed).
+  See [design](docs/phase3c-design.md) and [actual validation results](docs/phase3c-validation.md).
 
 No public registration endpoint exists. Higher hierarchy does not automatically
 inherit grants. Coordinator has Domain Lead request-operation grants and goodies
@@ -71,8 +80,9 @@ Set `YRC_ENABLE_API_DOCS=true` locally to expose `/api/docs` and
 this checks the process, not database connectivity.
 
 Database readiness is `/health/ready`; it requires a reachable PostgreSQL database
-at migration revision `0004`, otherwise returns 503. Revision 0003 passed Phase 3A
-CI; revision 0004 requires its own validation run.
+at migration revision `0006`, otherwise returns 503. Revision 0003 passed Phase 3A
+CI; a passing Phase 3B run for local HEAD 6763029 could not be verified in this
+environment. Phase 3C passed the expanded local acceptance gate on 2026-11-29; CI delivery remains pending.
 
 ## Tests
 
@@ -108,7 +118,9 @@ The gate runs dependency consistency, Ruff, unit tests, PostgreSQL integration
 tests and an actual Uvicorn HTTP test over a temporary Unix socket. Integration
 tests use real PostgreSQL connections; TestClient-based cases are distinct from
 the separate real HTTP test. Phase 3A passed 45 unit and 81 integration tests in CI.
-Phase 3B expands the suite; its required database/HTTP checks remain pending.
+The current official gate passed all 359 cases, including Phase 3A/3B regressions.
+The validator runs pip check, Ruff and pytest; fresh migration, network HTTP smoke
+and compilation are separate repository scripts/commands and also passed locally.
 
 Docker is optional. An already-installed PostgreSQL server can be used with a
 disposable database and `YRC_TEST_DATABASE_URL`. For an allowed local Unix socket:
@@ -119,8 +131,9 @@ export YRC_TEST_DATABASE_URL='postgresql+psycopg://test_user@/yrc_test?host=/run
 
 Use a dedicated test database/account with schema-creation permission and pgcrypto
 already installed (or authority to install that extension). No Docker privileges
-are needed. The current sandbox still restricts database connectivity and dependency
-installation; the existing GitHub Actions PostgreSQL 16 service is the validation path.
+are needed. Local acceptance used the existing PostgreSQL 16.15 service at 127.0.0.1:5433,
+role yrc_phase3c, and separate yrc_phase3c_validation/yrc_phase3c_test databases.
+No Docker service was started and the unrelated yrc_test database was not used.
 
 For offline installation, prepare compatible wheels on a machine with permitted
 package access using the same Python version/platform:
@@ -168,8 +181,17 @@ Never present those tables alone as working backup/recovery functionality.
 
 ## Next increment
 
-Validate Phase 3B migration 0004 and the expanded suite before the next increment.
+Phase 3B/3C local acceptance passed through 0006 after review corrections; preserve the evidence before any later increment.
 See [Phase 3B design](docs/phase3b-design.md) and [validation](docs/phase3b-validation.md).
 The API uses PostgreSQL alone for in-app notifications; no external push service is
 configured. [Phase 3A operations](docs/phase3a-operations.md) still covers storage/OCR.
-Donor matches, donations, goodies, external push and Flutter remain on hold.
+Donor matches, donations and goodies are implemented and locally validated.
+External push and Flutter remain on hold; no later increment was started.
+
+
+Migration 0006 rejects ARRANGED entries for the arranger's own person independently
+in SQL; the service directs that member to SELF. Photo attachment now retains private
+objects whenever commit/rollback outcome is uncertain and compensates only after a
+positively acknowledged rollback before commit. No automatic orphan reconciler is
+implemented; retained objects require safe operator review. See Phase 3C validation
+for permanent regressions, original 0005 evidence and the renewed 0006 result.

@@ -343,3 +343,225 @@ non-Volunteer self operation; 404 missing/out-of-scope request, participation, a
 or notification; 409 terminal request, duplicate action, stale row/tag version;
 422 invalid target/body/transition or invalid pagination. SQL integrity conflicts
 retain the existing generic 409 handler. Storage/OCR/API error handling is unchanged.
+
+## Phase 3C — donors, matches, completed donations and goodies
+
+Renewed local acceptance passed after review: 359 tests, zero skips, fresh/upgrade migration 0006
+and actual HTTP checks. See `phase3c-validation.md` for evidence and the pending CI delivery. Prefix every path below with `/api/v1`. All require an active,
+unexpired authenticated session. UUIDs in examples are placeholders, not records.
+All bodies forbid extra fields. Attribution IDs cannot be supplied by clients.
+List queries use `limit` 1–100 (default 25), `offset` >=0 and deterministic ordering.
+Pages contain `items`, `limit`, `offset`; history endpoints return bounded arrays.
+
+### Donor contracts and privacy
+
+`POST /donors` (201): requires `donor.manage` and manages_domain(domain_id).
+
+```json
+{
+  "domain_id": "<uuid>",
+  "full_name": "Synthetic Donor",
+  "email": "synthetic@example.org",
+  "phone": "+919999000011",
+  "is_student": false,
+  "blood_group": "B+",
+  "interval_category": "UNSPECIFIED"
+}
+```
+
+Optional `person_id` explicitly reuses an existing person's complete matching
+identity. Without this reference, existing normalized email/phone/student roll
+candidates return 409 for reconciliation. No automatic phone-based merging occurs.
+All identity fields shown are mandatory. Student roll_number is required and
+nonblank; non-student roll_number is optional/cleared. Identity text rejects control characters. Email is lowercase/trimmed;
+phone accepts digits and an optional leading +, stripping spaces/parentheses/hyphens.
+Blood groups: A+, A-, B+, B-, AB+, AB-, O+, O-. Interval categories: MALE, FEMALE,
+UNSPECIFIED; never inferred. Create returns DonorSummary, with no contact fields.
+
+| Method/path | Permission and scope | Contract |
+|---|---|---|
+| GET /donors | donor.view | Page of DonorSummary; name, blood_group, interval_category filters; optional exact contact lookup requires donor.manage and managed profile domain |
+| GET /donors/{id} | donor.view plus own person, scoped donor.manage, or matched request + sensitive_access | DonorDetail; optional request_id for request-specific access |
+| PATCH /donors/{id} | donor.manage + profile domain | Complete identity body plus version >=1 and optional is_active (default true); DonorDetail |
+| GET /donors/{id}/donations | Same donor access policy | DonationSummary page; optional request_id limits history to that request when access is participation-only |
+
+DonorSummary: id, full_name, blood_group, interval_category, is_student, is_active,
+configured_interval_months, last_donation_date, days_since_last_donation,
+interval_months, estimated_next_date, estimate_available, remaining_days,
+tracking_label. DonorDetail adds person_id, email, phone, roll_number, version.
+Directory responses never contain contacts, roll numbers or person IDs. Joining
+one request never opens unrelated donors or their history. An out-of-scope donor
+returns generic 404. Linked YRC identity edits additionally require users.manage;
+profile blood/category updates alone do not require user administration. Deactivation
+keeps existing history and excludes the profile from ordinary directory/matching.
+No hard-delete endpoint exists.
+
+configured_interval_months describes the currently active profile rule. interval_months
+and estimated_next_date derive from the latest recorded donation's applied snapshot,
+including after later profile/rule changes. No history yields no current estimate;
+UNSPECIFIED snapshots yield no date. Dates add calendar months and clamp month ends.
+Elapsed/remaining days are computed on each read using the Asia/Kolkata date.
+tracking_label always states: **Organizational donation tracking estimate — not
+medical eligibility or clearance.** Blood-bank/medical personnel decide eligibility.
+
+### Request donor matches
+
+All match endpoints require request.view + request.manage + request.matches.manage,
+plus manages_domain(request.domain_id). Mutation requires OPEN, IN_PROGRESS or
+PARTIALLY_FULFILLED; terminal requests return 409. Volunteers do not receive manager
+permissions merely by joining. No blood-group compatibility decision is made.
+
+| Method/path | Body | Response |
+|---|---|---|
+| POST /requests/{request_id}/matches | {donor_profile_id: UUID} | 201 Match |
+| GET /requests/{request_id}/matches | pagination query | Match page |
+| PATCH /requests/{request_id}/matches/{match_id} | {status: string, version: integer} | Match |
+| GET /requests/{request_id}/matches/{match_id}/history | pagination query | MatchEvent array |
+
+Match: id, request_id, donor_profile_id, arranged_by_user_id (session actor),
+match_status, version, created_at, required_blood_group, donor_blood_group.
+MatchEvent: id, match_id, request_id, actor_user_id, event_type, old_status,
+new_status, version, created_at. Neither includes donor/patient contacts.
+
+| Current | Allowed next |
+|---|---|
+| IDENTIFIED | CONTACTED, DECLINED, WITHDRAWN |
+| CONTACTED | CONFIRMED, DECLINED, WITHDRAWN |
+| CONFIRMED | DECLINED, WITHDRAWN; DONATED only via donation creation |
+| DONATED, DECLINED, WITHDRAWN | Terminal |
+
+PATCH never accepts DONATED/IDENTIFIED. Impossible transitions are 422; stale or
+same-state retries are 409. Active request/donor duplicates are 409. A new match may
+be created after a prior DECLINED/WITHDRAWN match; the old match/history remains.
+Match events and audit commit with the business operation.
+
+### Completed donations
+
+`POST /donations` (201) requires donation.record. No donor.manage grant is required
+for either permitted SELF or ARRANGED recording. Example SELF body:
+
+```json
+{
+  "idempotency_key": "<new uuid per recording>",
+  "donation_type": "SELF",
+  "donation_date": "2024-01-31",
+  "units_donated": "1",
+  "domain_id": "<active member domain uuid>",
+  "self_profile": {"blood_group": "B+", "interval_category": "MALE"}
+}
+```
+
+SELF derives the person/user from the session. self_profile is required when no
+profile exists; otherwise optional (explicit supplied values update the future
+profile). Client donor/person/user attribution IDs and donor identity are rejected.
+The authoritative account identity supplies snapshots. Incomplete account identity
+returns 422 for profile correction rather than silently inventing values.
+
+ARRANGED replaces self_profile with `donor`, using the complete mandatory donor
+identity contract above; optional donor_profile_id or person_id can explicitly reuse
+an exact matching existing identity. Unknown/mismatching donor references return
+404; ambiguous unreferenced contacts return 409. The session actor is both arranger
+and recorder; self_donor_user_id is NULL. ARRANGED requires a different person from
+the arranger: equality of users.person_id and donor_profiles.person_id is rejected
+with 422 before insertion. Names, emails and phone numbers do not determine this
+restriction. SELF remains the flow for the authenticated member's own donation. This flow grants no general donor editing.
+
+Optional request_id requires existing request-specific sensitive_access. An optional
+request_donor_match_id requires that request, a CONFIRMED match and the same donor.
+Without request_id, domain_id must identify an active member/managed domain. With a
+request, its domain is authoritative; a conflicting domain_id is 422. Donation date
+cannot be future (organization date); retrospective entries are allowed. Units must
+be positive, <=999.99, at most two fractional digits. Duplicate recorder/idempotency
+key returns 409 without another donation. No scheduled/matched/contacted donor is
+counted as completed. Missing active interval configuration returns 503 and rolls
+back all profile/donation changes.
+
+Insertion snapshots stored donor identity and the active rule months/category.
+For match-linked completion, donation, DONATED transition, typed match history,
+initial PENDING goodies event and audit commit atomically. Deferred SQL constraints
+check same donor/request and one completed donation per match. No standalone DONATED
+update can commit without its donation. No automatic request fulfillment or medical
+suitability decision is made from donor matches.
+
+| Method/path | Scope | Response |
+|---|---|---|
+| GET /donations | Recorder/self user or scoped donor.manage or scoped request.manage + request.view | DonationSummary page |
+| GET /donations/{id} | Same row-level scope | DonationDetail; contact retrieval audited |
+| GET /donations/{id}/history | Same scope or scoped goodies.view | GoodiesEvent array; correction reason hidden without goodies.view |
+
+DonationSummary: id, donor_profile_id, domain_id (nullable for unknown legacy scope),
+request_id, donation_date, donation_type, units_donated, blood_group_snapshot,
+interval_category_snapshot, interval_months_applied, estimated_next_date,
+tracking_label, goodies_status. Goodies status is included for the recorder/self
+user or scoped goodies.view; otherwise NULL. DonationDetail adds donor_name_snapshot,
+email_snapshot, phone_snapshot, is_student_snapshot, roll_number_snapshot,
+recorded_by_user_id, arranged_by_user_id, self_donor_user_id, request_donor_match_id,
+photo_file_id, goodies_version. No unrestricted edit/delete endpoint exists.
+History currently contains versioned goodies events; creation/photo operations are
+also recorded in the existing restricted system audit API.
+
+### Optional donation photographs
+
+`POST /donations/{id}/photo?filename=photo.png` (201) accepts raw image bytes with
+matching Content-Type image/png or image/jpeg; no multipart or requisition API reuse.
+Requires donation.record and session recorder ownership. Response:
+`{"photo_file_id":"<uuid>"}`. Only one attachment is permitted; replacement/retry
+returns 409. A donation with no photograph remains valid. No OCR job is created.
+
+`GET /files/donation-photos/{asset_id}/content` requires recorder ownership or scoped
+donor.manage or scoped request.manage + request.view. request.view alone is
+insufficient. Missing/inaccessible assets return 404. Success is an audited private
+attachment with no-store/nosniff/security headers; no storage key/URL is returned.
+
+Upload validates extension, MIME, signature, image format/decoding and <=16,000,000
+pixels. The existing YRC_UPLOAD_MAX_BYTES applies (default 10 MiB, maximum 25 MiB).
+Malformed/decompression-bomb images are 422; MIME/type mismatch 415; size overflow
+413. SHA-256 and size are checked on retrieval; missing/corrupt private objects
+return 503. After database writes, synchronous deletion is allowed only when rollback
+is positively acknowledged before any commit attempt on a non-invalidated connection.
+A commit attempt with an error always retains the private object, as do uncertain
+rollbacks and invalidated connections. A fresh connection returning no row never
+justifies deletion. Storage failure before database writes may clean the unused key.
+Retained private orphans have no public URL or automatic cleanup worker. Operator
+reconciliation must establish transaction completion and lack of references; this
+API does not claim automatic orphan removal.
+
+### Goodies
+
+| Method/path | Permissions and scope | Body/response |
+|---|---|---|
+| GET /goodies | goodies.view + managed donation domain | status/donor_id/blood_group/donation_date and pagination filters; {items:[DonationSummary], pending, provided, limit, offset} |
+| POST /donations/{id}/goodies/provided | goodies.view + goodies.mark_provided + managed domain | No body; GoodiesEvent |
+| POST /donations/{id}/goodies/override | goodies.view + goodies.override + managed domain | {status:"PENDING", version:2, reason:"Meaningful correction reason"}; GoodiesEvent |
+
+Counts apply donor/group/date/scope filters and ignore the status page filter.
+Queue/history expose no unrestricted donor contacts. Routine provision conditionally
+changes PENDING -> PROVIDED, setting the session actor/timestamp. Duplicate provision
+returns 409 and preserves the original attribution. Default Domain Lead can perform
+routine distribution. Coordinator can monitor only; YRC Admin/Super Admin monitor
+and override but have no default routine provision grant. Volunteer has no default
+monitoring/distribution grant. No role grant changes are introduced by 0005 or 0006.
+
+Overrides only reset PROVIDED -> PENDING, with the current goodies_version and a
+trimmed 8–500 character reason. They cannot serve as ordinary handover. The immutable
+event preserves previous provider/timestamp/reason; current attribution clears on
+reset. A later separate permitted routine handover creates another event. No prior
+event is rewritten. Inaccessible domain returns 404, missing grant 403, stale/duplicate
+state 409, malformed/missing reason or attempted PROVIDED override 422.
+
+GoodiesEvent: id, donation_id, actor_user_id, event_type, old_status, new_status,
+previous_provider_id, previous_provided_at, provider_id, provided_at, reason,
+version, created_at. LEGACY_SNAPSHOT explicitly marks unknown historical actor.
+All goodies state/event/audit writes share one transaction. SQL guards prevent
+UPDATE/DELETE/TRUNCATE of match/goodies histories and inconsistent event chains.
+
+Common errors retain the existing safe handlers: 401 session, 403 missing grant,
+404 nonexistent/out-of-scope resource, 409 database conflict/duplicate/version,
+422 invalid body or semantic transition, 503 unavailable storage/rule configuration.
+No internal SQL, storage path, contact data or raw exception appears in error bodies.
+
+
+Migration 0006 additionally rejects same-person ARRANGED insertion/identity-column
+updates at SQL level (SQLSTATE 23514), preserving all earlier donation guards. Existing
+inconsistent records stop migration for audited reconciliation. The original 345-test
+0005 run is historical; renewed acceptance includes 14 permanent integration regressions.

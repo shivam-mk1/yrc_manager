@@ -75,7 +75,12 @@ def test_invalid_uploads_leave_no_assets(api, name, mime, data, status):
 
 def test_valid_pdf_and_jpeg(api):
     from PIL import Image
+    from public_media_support import MemoryCloudinary
     from pypdf import PdfWriter
+
+    from yrc.modules.public_media.provider import get_public_media
+    provider = MemoryCloudinary()
+    api['app'].dependency_overrides[get_public_media] = lambda: provider
     auth, document = headers(api), io.BytesIO()
     writer = PdfWriter()
     writer.add_blank_page(width=200, height=200)

@@ -102,6 +102,8 @@ STATES = {
     "RETIRED",
 }
 ENTITIES = {
+    "requisition_document",
+    "file",
     "user",
     "role",
     "invitation",
@@ -135,6 +137,8 @@ ENTITIES = {
     "report",
 }
 ACTION_PARTS = {
+    "public_upload",
+    "image_update",
     "auth",
     "invitation",
     "accept",

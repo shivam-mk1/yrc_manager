@@ -1,4 +1,4 @@
-# Backend inventory at migration0013
+# Backend inventory at migration0015
 
 Inventory generated from the migrated dedicated validation database and current FastAPI OpenAPI.
 No runtime account data,credentials or private content are included. Grants are migration defaults;
@@ -58,7 +58,7 @@ Volunteer self-service endpoints enforce authenticated ownership and active memb
 ## API inventory
 
 Each route has typed OpenAPI request/response contracts. See api.md for permissions,privacy,
-pagination,versions,idempotency and errors. File uploads/downloads are private binary streams.
+pagination,versions,idempotency and errors. Uploads are authenticated binary streams;only requisition page/donor-image delivery URLs are public. Other assets remain private.
 
 | Method | Path | Module/tag |
 |---|---|---|
@@ -89,6 +89,7 @@ pagination,versions,idempotency and errors. File uploads/downloads are private b
 | GET | /api/v1/donors/{donor_id} | Donors |
 | PATCH | /api/v1/donors/{donor_id} | Donors |
 | GET | /api/v1/donors/{donor_id}/donations | Donors |
+| POST | /api/v1/donors/{donor_id}/image | Public requisition and donor images |
 | GET | /api/v1/events | Events and camps |
 | POST | /api/v1/events | Events and camps |
 | GET | /api/v1/events/{event_id} | Events and camps |
@@ -104,6 +105,8 @@ pagination,versions,idempotency and errors. File uploads/downloads are private b
 | POST | /api/v1/events/{event_id}/state | Events and camps |
 | GET | /api/v1/files/donation-photos/{asset_id}/content | Donations, matching and goodies |
 | GET | /api/v1/files/notice-attachments/{asset_id}/content | Private notice attachments |
+| POST | /api/v1/files/requisition-documents | Public requisition and donor images |
+| GET | /api/v1/files/requisition-documents/{document_id} | Public requisition and donor images |
 | POST | /api/v1/files/requisitions | Private requisitions |
 | GET | /api/v1/files/{asset_id}/content | Private requisitions |
 | GET | /api/v1/goodies | Donations, matching and goodies |
@@ -200,6 +203,7 @@ pagination,versions,idempotency and errors. File uploads/downloads are private b
 | OCR | python -m yrc.modules.ocr.worker | Durable queue;live Tesseract unverified |
 | Notification/notice scheduler | python -m yrc.modules.notifications.worker | PostgreSQL-tested;live FCM unverified |
 | Encrypted backup/staging worker | python -m yrc.modules.backups.worker | Real synthetic pg_dump/restore/HTTP tests;production ACL/offsite/cutover unverified |
+| Public committed-retirement retry | python -m yrc.modules.public_media.cleanup | Dry-run default;explicit bounded --apply,never unknown-orphan deletion |
 | Private inventory | python -m yrc.modules.files.reconcile | Bounded dry-run,RETAIN only;operator fence required for manual deletion |
 
 No email/SMS worker,Flutter,public registration,medical/compatibility decisions or production cutover API.

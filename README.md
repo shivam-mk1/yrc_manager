@@ -9,11 +9,20 @@ Phase3C run remains historical evidence;review found two defects corrected in000
 
 Subsequent Phase3D–3H increments passed sequential local gates. Phase3I implementation
 and final expanded acceptance evidence are recorded in [validation](docs/phase3i-validation.md).
-Final local gate:174 unit+395 PostgreSQL integration=569 passed,zero failures/skips;
+Historical Phase3I local gate:174 unit+395 PostgreSQL integration=569 passed,zero failures/skips;
 fresh/upgrade0013,HTTP,Ruff,compilation and whitespace passed.
-Current migration/readiness head is0013. No new commit,push or remote CI result is
-claimed for this working tree. Live external-provider and production recovery acceptance
-remain separate deployment requirements.
+Current migration/readiness head is0015(public Cloudinary media);see
+[design](docs/cloudinary-design.md),[operations](docs/cloudinary-operations.md) and
+[validation](docs/cloudinary-validation.md). The latest local suite passed203 unit+457
+PostgreSQL integration=660 tests,zero failures/skips. Fresh isolated-schema migration,
+existing-DB upgrades,actual HTTP,Ruff and compilation passed. On2026-12-02IST,strict
+whole-empty-DB base->0015 acceptance and actual live Cloudinary JPEG/PNG/PDF HTTP
+workflows passed,including public delivery,donor replacement,controlled transaction
+safety checks and confirmed13/13-asset cleanup. See the dated follow-ups in the
+validation document for the post-live regression gate and scope limits. No Cloudinary commit,push or new remote CI result is
+claimed. During this task an external commit b731b0d recorded the prior Phase3D–3I work;
+the public-media edits remain uncommitted. Production recovery,provider quotas/retention
+and exact-SHA remote CI remain separate deployment requirements.
 
 Read [architecture](docs/architecture.md),[API contracts](docs/api.md),
 [checklist](docs/checklist.md),[CI evidence](docs/ci-validation.md) and the
@@ -24,7 +33,9 @@ inheritance exists;authorization is enforced in services and SQL safeguards.
 ## Implemented backend
 
 - Invitation-only accounts,expiring/revocable sessions,explicit role/domain grants,audit.
-- Private verified mandatory requisition slips,durable OCR/manual correction,blood requests.
+- Verified mandatory requisitions,private legacy files,public Cloudinary page images,
+  multi-page OCR/manual correction and blood requests.
+- Public Cloudinary donor profile images with versioned replacement and safe retirement.
 - Manager tagging,independent Volunteer participation,scoped activity and in-app inbox.
 - Donor privacy/history,separate matches,immutable SELF/ARRANGED donations,calendar-month
   tracking estimates (never medical clearance),private optional photographs and goodies.
@@ -57,7 +68,8 @@ cp .env.example .env
 
 Edit private ignored .env with your own database credentials and configuration. Keep
 unrelated settings;never commit secrets. Use postgresql+psycopg URLs with URI-safe
-credentials. With an authorized development PostgreSQL database available:
+credentials. The example enables Cloudinary:fill all three Cloudinary values privately,
+or explicitly select disabled for legacy-only development before starting the API. With an authorized development PostgreSQL database available:
 
 ```bash
 cd backend
@@ -75,7 +87,7 @@ provisioned PostgreSQL16.15 service at5433 without starting Docker or altering y
 
 YRC_ENABLE_API_DOCS=true exposes /api/docs and /api/openapi.json in development;disable
 in production. /health/live checks the process;/health/ready requires reachable database
-at0013. Core dependencies and test/backup extra are declared in backend/pyproject.toml;
+at0015. Core dependencies and test/backup extra are declared in backend/pyproject.toml;
 resolved local/CI versions are retained only in ignored validation artifacts. Dependency
 ranges are not an exact production lock;review/pin a release environment separately.
 
@@ -137,3 +149,27 @@ Live FCM,S3,Tesseract,production identity separation and controlled cutover rema
 unverified until configured and tested on the deployment. Staging success is never a
 claim that production was restored. File inventory never automatically deletes objects
 whose transactions may still commit.
+
+
+## Public Cloudinary images
+
+Set YRC_PUBLIC_MEDIA_BACKEND=cloudinary and privately configure CLOUDINARY_CLOUD_NAME,
+CLOUDINARY_API_KEY,CLOUDINARY_API_SECRET(empty placeholders in .env.example). Enabled
+configuration requires all values;no frontend credential is returned. These two image
+categories are PUBLIC:anyone with a delivery URL can access/copy them. Cloudinary free
+plans have finite storage/transformation/bandwidth quotas,not unlimited usage.
+
+New Cloudinary-mode PDF requisitions are validated and rendered page-by-page to PNG at
+configurable(default200)DPI with PyMuPDF(fitz). Original PDFs are not uploaded/stored in this mode. Normalized
+ordered page records accompany a document;request detail includes every authorized page
+URL. Existing private references remain private and need explicit operator conversion.
+The disabled-provider compatibility route retains private image uploads;new PDFs fail503
+without configured Cloudinary instead of storing originals. Direct JPEG/PNG images are
+uploaded unchanged,with original type,size,SHA256 and embedded metadata.
+Donation evidence,notice files and backups stay on their existing private adapters.
+
+Donor image replacement uses donor.manage/domain/version checks;old-image deletion only
+follows acknowledged commit. Uncertain commits retain objects;known committed retirements
+can be retried with `python -m yrc.modules.public_media.cleanup --apply --limit 10`.
+Default cleanup is dry-run only and never deletes unknown orphans. See the operations
+runbook for configuration,limits,legacy data,public disclosure and live account acceptance.

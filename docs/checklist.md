@@ -202,4 +202,40 @@ See phase3c-validation.md for actual commands, blocked attempts and deployment r
 
 Phases3D–3I are implemented and locally validated sequentially. External-provider/
 production deployment acceptance remains explicit;Flutter has not started and remains
-on hold pending the user's acceptance/delivery process. No new commit or push occurred.
+on hold pending the user's acceptance/delivery process. This agent did not commit or push;
+during the public-media task an external commit b731b0d recorded the prior Phase3D–3I work.
+
+## Public Cloudinary media — implemented, local live acceptance completed
+
+- [x] Inspect existing0013 implementation;preserve migrations0001–0013 and prior work.
+- [x] Official SDK behind injected provider;validated configuration,random IDs,HTTPS URLs.
+- [x] Purpose-separated public requisition pages/donor images;other files remain private.
+- [x] Sequential fitz PDF rasterization,all ordered pages,configurable resource limits.
+- [x] Direct JPEG/PNG bytes,MIME,size and SHA preserved;no original PDF public delivery.
+- [x] Forward0014 document/page metadata,legacy backfill,donor history/retirements.
+- [x] Forward0015 original-JPEG metadata correction;already-applied0014 preserved.
+- [x] All-page OCR,protected extraction data,manual review and existing request RBAC.
+- [x] Positive-rollback-only compensation;uncertain uploads/commits retain remote images.
+- [x] Real race/concurrency/rollback/migration regressions;no previous security assertion removed.
+- [x]203 unit+457 PostgreSQL=660 passed,zero failures/errors/skips;496 warnings retained.
+- [x]2026-12-01 acceptance rerun:the same660 cases passed,zero failures/errors/skips,
+  368.24s;existing0015 Uvicorn/HTTP and external-test-provider workflows passed again.
+- [x] Fresh isolated-schema base->0015 and actual validation DB0013->0014->0015 passed.
+- [x] Real Uvicorn health/auth and public-media HTTP workflows passed;Ruff/compile/whitespace passed.
+- [x] API,design,operations,validation,environment and storage/privacy documentation updated.
+- [x]2026-12-02IST strict completely-empty whole-database acceptance:operator-provisioned
+  yrc_cloudinary_fresh_validation;actual base->0015;66 tables,427 validated constraints,
+  182 valid indexes,154 enabled user triggers;real Uvicorn200/200/401 and clean shutdown.
+  Complete evidence retained;database retained;existing validation DB unchanged.
+- [ ] Exact-SHA remote CI for these uncommitted changes after later authorized delivery.
+- [x]2026-12-02IST live synthetic Cloudinary acceptance:SDK ping;actual JPEG/PNG/PDF HTTP
+  uploads;two ordered200DPI PNG pages;resource API image types;public200 delivery and
+  exact bytes/SHA;donor replacement/history/commit safety;13/13 confirmed deletions.
+  Owned synthetic schema removed;normal validation DB untouched;details/limits recorded.
+- [x] Post-live official regression:203 unit+457 PostgreSQL=660 passed,zero
+  failures/errors/skips,368.47s;496 warnings retained;pip/preflight/Ruff/compile/whitespace
+  passed. Public0015 structure/data counts and source/credentials/Git index preserved.
+- [ ] Cloudinary quota/retention/media-backup operational setup.
+- [ ] Unknown-orphan reconciliation under a writer fence;automatic unknown-orphan deletion is absent.
+
+See cloudinary-validation.md for exact evidence and limitations. No Flutter work started.

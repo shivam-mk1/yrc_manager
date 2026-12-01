@@ -44,6 +44,7 @@ jobs:
       YRC_ALLOW_TEST_DATABASE: '1'
       YRC_ENVIRONMENT: test
       YRC_ENABLE_API_DOCS: 'false'
+      YRC_PUBLIC_MEDIA_BACKEND: disabled
       YRC_LOGIN_ATTEMPTS: '5'
       YRC_LOGIN_WINDOW_SECONDS: '900'
       PYTHONUNBUFFERED: '1'
@@ -89,6 +90,8 @@ jobs:
         run: python scripts/check_fresh_database.py 2>&1 | tee ci-artifacts/migrations.log
       - name: Start API and test real HTTP liveness and database readiness
         run: python scripts/http_smoke.py 2>&1 | tee ci-artifacts/http-checks.log
+      - name: Test public media workflows through actual Uvicorn HTTP
+        run: python tests/http_public_media_check.py 2>&1 | tee ci-artifacts/public-media-http.log
       - name: Execute all unit and PostgreSQL integration tests with zero skips
         run: |
           python -m pytest tests/unit tests/integration --require-integration -ra \

@@ -5,7 +5,7 @@ from sqlalchemy.engine import make_url
 
 from yrc.core.config import get_settings
 
-SCHEMA_REVISION = "0013"
+SCHEMA_REVISION = "0015"
 
 
 @lru_cache

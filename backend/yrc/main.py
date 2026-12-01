@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
 from yrc.core.config import get_settings
 from yrc.core.db import SCHEMA_REVISION, get_engine
 from yrc.core.errors import ServiceError
+from yrc.core.logging import protect_access_logs
 from yrc.modules.audit.router import router as audit_router
 from yrc.modules.auth.router import router as auth_router
 from yrc.modules.backups.router import router as backups_router
@@ -25,6 +26,7 @@ from yrc.modules.notices.router import router as notices_router
 from yrc.modules.notifications.router import device_router
 from yrc.modules.notifications.router import router as notifications_router
 from yrc.modules.ocr.router import router as ocr_router
+from yrc.modules.public_media.router import router as public_media_router
 from yrc.modules.reports.router import router as reports_router
 from yrc.modules.requests.coordination_router import router as coordination_router
 from yrc.modules.requests.router import router as requests_router
@@ -36,6 +38,7 @@ logger = logging.getLogger("yrc.api")
 
 
 def create_app() -> FastAPI:
+    protect_access_logs()
     settings = get_settings()
     app = FastAPI(
         title="YRC KIIT API",
@@ -104,6 +107,7 @@ def create_app() -> FastAPI:
             return JSONResponse(status_code=503, content={"status": "unavailable"})
         return {"status": "ready"}
 
+    app.include_router(public_media_router, prefix="/api/v1")
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(users_router, prefix="/api/v1")
     app.include_router(audit_router, prefix="/api/v1")

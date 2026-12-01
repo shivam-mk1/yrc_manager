@@ -48,7 +48,8 @@ def api(monkeypatch, tmp_path):
                 accounts[role] = {"id": user_id, "email": email}
             domain_id = conn.execute(text("SELECT id FROM domains LIMIT 1")).scalar_one()
         for name, value in {"YRC_DATABASE_URL": url, "YRC_ENVIRONMENT": "test",
-                            "YRC_ENABLE_API_DOCS": "true", "YRC_LOGIN_ATTEMPTS": "5"}.items():
+                            "YRC_ENABLE_API_DOCS": "true", "YRC_LOGIN_ATTEMPTS": "5",
+                            "YRC_PUBLIC_MEDIA_BACKEND": "disabled"}.items():
             monkeypatch.setenv(name, value)
         get_settings.cache_clear()
         app = create_app()

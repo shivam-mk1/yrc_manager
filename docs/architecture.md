@@ -337,3 +337,42 @@ Application-file reconciliation is bounded inventory/dry-run with RETAIN outcome
 for old unreferenced candidates. No safe quiescence proof means no automatic deletion.
 See phase3i-design.md and backup-recovery-runbook.md for state matrices,configuration,
 private object handling and deployment limitations.
+
+## Cloudinary public-media extension —0014/0015
+
+An explicit new provider seam is separate from existing private Storage. Only requisition
+pages and DONOR_IMAGE assets can use cloudinary,with verified HTTPS metadata and random
+purpose-prefixed public IDs. Public URLs are deliberately unauthenticated;this is the
+user-authorized visibility change for new Cloudinary media. Private donation evidence,
+notices,backups and historical requisitions are unaffected.
+
+Normalized requisition_documents/pages preserve the original source metadata and ordered
+one-to-many images,with deferred SQL completeness/ownership/request/OCR checks. The old
+requisition_file_id remains the first-page compatibility anchor. Existing records are
+backfilled as explicitly private legacy references without automatic disclosure or
+invented PDF page counts. Old request timestamps and file identities are preserved.
+
+PyMuPDF(fitz) renders full,rotated/annotated(default200)DPI pages sequentially,with white background
+and parser/pixel/byte limits. Cloudinary SDK calls stay inside the injected PublicMedia
+adapter. Verified delivered bytes determine asset SHA/size;original source SHA stays at
+document level. OCR consumes all pages via the same provider and shared field validator,
+combines protected bounded page-marked text and preserves manual recovery/status rules.
+
+Donor image replacement uses existing donor.manage/domain policies,version locks,new
+verified asset,immutable attributed history/audit and committed retirement queue. No
+contact or role permission is added. Positive rollback may compensate new uploads;
+uncertain commits retain objects. File-retirement guards prevent concurrent reuse of
+old assets before deletion. A bounded operator command retries known retirements only;
+unknown Cloudinary orphans require a write fence/manual review,not a negative query.
+Legacy private requisition cleanup now follows the same positive-rollback rule.
+Access-log query filtering avoids leaking source filenames/contact searches.
+
+See cloudinary-design.md,cloudinary-operations.md and cloudinary-validation.md for final
+contracts,migration/resource limits,configuration and actual evidence. Live Cloudinary
+account delivery is deployment acceptance;SDK/unit test adapters do not claim it.
+
+Applied0014 was preserved;0015 adds original JPEG metadata without rewriting existing
+PNG resources. Direct JPEG/PNG bytes are uploaded unchanged;only PDF pages are rendered.
+Source and delivered checksums must agree. Configurable bounded DPI/page/pixel/dimension
+limits preserve existing SQL safety ceilings. New PDFs fail closed without the provider
+instead of using original private-PDF uploads. Legacy private originals remain recoverable.

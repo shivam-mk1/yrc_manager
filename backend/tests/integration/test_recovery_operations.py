@@ -12,6 +12,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import DBAPIError
 
 from yrc.core.config import get_settings
+from yrc.core.db import SCHEMA_REVISION
 from yrc.modules.backups import crypto, jobs, worker
 from yrc.modules.backups.pgtools import BackupFailure, PgDump, PgStagingRestore
 from yrc.modules.backups.storage import LocalBackupStorage
@@ -122,7 +123,7 @@ def approved(api, runtime):
 
 def test_actual_encrypted_pg_dump_and_staged_restore_with_real_http(api, runtime):
     backup, request, _ = approved(api, runtime)
-    assert backup["source_revision"] == "0013"
+    assert backup["source_revision"] == SCHEMA_REVISION
     assert backup["encryption_algorithm"] == "AES256_GCM" and backup["verified_at"]
     assert not worker.process_restore(api["engine"], runtime)  # Creates durable pre-backup.
     assert scalar(api, "SELECT status FROM restore_logs") == "PRE_BACKUP"
@@ -135,14 +136,17 @@ def test_actual_encrypted_pg_dump_and_staged_restore_with_real_http(api, runtime
     result = response.json()
     assert result["status"] == "STAGED", result["safe_error_code"]
     assert result["staging_checks"] == {"live": 200, "ready": 200, "unauthenticated": 401}
-    assert result["source_revision"] == result["validated_revision"] == "0013"
+    assert result["source_revision"] == result["validated_revision"] == SCHEMA_REVISION
     assert scalar(api, "SELECT COUNT(*) FROM users") == 6
     with create_engine(
         runtime.restorer.target_url,
         connect_args={"options": "-csearch_path=" + runtime.restorer.schema},
     ).connect() as c:
         assert c.execute(text("SELECT COUNT(*) FROM users")).scalar_one() == 5
-        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0013"
+        assert (
+            c.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+            == SCHEMA_REVISION
+        )
     assert scalar(api, "SELECT COUNT(*) FROM backup_runs WHERE status='SUCCEEDED'") == 2
     assert scalar(api, "SELECT COUNT(*) FROM restore_activity WHERE event_type='STAGED'") == 1
     assert "storage_key" not in response.text and "database_url" not in response.text

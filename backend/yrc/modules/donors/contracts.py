@@ -70,6 +70,8 @@ class SelfProfile(BaseModel):
 
 
 class DonorSummary(BaseModel):
+    image_asset_id: UUID | None = None
+    image_url: str | None = None
     id: UUID
     full_name: str
     blood_group: BloodGroup

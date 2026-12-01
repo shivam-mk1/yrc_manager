@@ -125,8 +125,69 @@ No additional external service/production credential is required. Logs/JUnit/dep
 versions remain uploaded with14-day retention. Missing integration prerequisites or
 ANY skipped case fail the gate;no filter weakens tests or hides warnings.
 
-These are local results,not a new remote run. HEAD remains the accepted baseline
-97437f641529cb8e2d361aaadc57674c086823ea;no new commit/push is authorized or performed.
+These are local results,not a new remote run. At the start HEAD was the accepted baseline
+97437f641529cb8e2d361aaadc57674c086823ea. A concurrent external commit
+b731b0d6a092bbe6513cef5c642e130a36040873 later recorded Phase3D–3I;this agent did not
+commit,push or change branches. The Cloudinary changes remain local.
 A final exact-SHA GitHub Actions URL can only be supplied after later authorized delivery.
 Live providers,production offsite backup/ACLs/key escrow and controlled cutover remain
 separate deployment acceptance,not implied by the synthetic local/CI workflow.
+
+## Cloudinary extension local evidence — head0015
+
+Final official gate:203 unit+457 real PostgreSQL integration=660 passed,zero
+failures/errors/skips,360.83s,496 unsuppressed warnings. pip check,preflight,Ruff,
+compilation,actual Uvicorn200/200/401 and the public-media HTTP workflow passed.
+Fresh isolated-schema base->0015,actual validation DB0013->0014->0015 and data-bearing
+0006/0013/0014 upgrade regressions passed. Migrations0001–0013 remain unchanged.
+
+At the initial check,strict whole-empty-database validation had NOT run locally:the dedicated role lacks
+CREATEDB and the read-only administrator probe returned `sudo: a password is required`.
+Overall acceptance is pending that check;cloudinary-operations.md provides the safe
+authorized host-terminal procedure. CI still uses the strict fresh-database command,
+but no new exact-SHA remote run is claimed for the uncommitted extension.
+
+The workflow explicitly disables external public media for ordinary tests and adds a
+real Uvicorn public-media HTTP check with only Cloudinary substituted. It requires no
+live Cloudinary credentials;live-account acceptance remains separate. Logs/JUnit remain
+ignored locally and uploaded as CI artifacts,not source. See cloudinary-validation.md.
+
+2026-12-01 follow-up reran the complete official local gate:203 unit+457 PostgreSQL
+=660 passed,zero failures/errors/skips,368.24s,496 unsuppressed warnings. Existing0015
+Uvicorn/HTTP200/200/401,external-test-provider HTTP workflow,Ruff,compilation and
+whitespace passed. At that time,both required final external checks remained BLOCKED:the fresh
+disposable database is absent and Cloudinary credentials are absent. This is not new
+remote CI evidence or a live-provider acceptance result. See the final status table in
+cloudinary-validation.md;historical logs/JUnit remain preserved.
+
+2026-12-02IST:the operator provisioned yrc_cloudinary_fresh_validation. The documented
+strict whole-database script now **PASSED**,running every real migration from base
+through0015. PostgreSQL16.15 has66 tables,427 validated constraints,182 valid indexes
+and154 enabled user triggers;all158 CHECKs and149 foreign keys have zero data violations.
+Actual FastAPI/Uvicorn against that newly migrated database returned200/200/401 and
+shut down cleanly. Evidence:backend/ci-artifacts/whole-database-20261201T201249Z/.
+The role retains CREATEDB=false/superuser=false,the existing validation database was
+not connected to,and the fresh database is retained. This closes the local empty-DB
+acceptance blocker. Live Cloudinary remains untested because credentials are absent;
+no new remote CI run or full regression rerun is claimed. See cloudinary-validation.md.
+
+2026-12-02IST live follow-up:real Cloudinary SDK ping authenticated. Actual HTTP
+JPEG/PNG documents,two-page200DPI PDF->PNG,public unauthenticated HTTPS delivery,
+SQL/request links and donor-image replacement passed in an owned isolated schema
+inside yrc_cloudinary_fresh_validation. Controlled SQL rollback and lost-commit-ACK
+checks used live assets;pre-send provider failure injection is explicitly controlled.
+All13 run images were resource-API verified and fetched before deletion;all13 destroy
+responses were ok with subsequent resource NotFound. Synthetic schema removed;
+public0015 preserved;normal validation DB never connected to. These results supersede
+the missing-credential blocker above. Post-live full regression is recorded in the
+final live section of cloudinary-validation.md;automated provider substitutes remain
+distinct from this live evidence. No new remote CI run is claimed.
+
+Post-live official local regression completed:203 unit+457 PostgreSQL=660 passed,
+zero failures/errors/skips,368.47s;all496 warnings retained. Dependency consistency,
+preflight,Ruff,compilation and whitespace checks passed. Final acceptance-database
+public0015 catalog remains66 tables/427 constraints/182 valid indexes/154 enabled user
+triggers,with original definitions and row counts unchanged. The separate live and
+automated evidence is preserved in the directory above,including parsed JUnit and
+regression-result.json. Local synthetic end-to-end Cloudinary acceptance PASSED;
+remote exact-SHA CI remains pending later authorized delivery.

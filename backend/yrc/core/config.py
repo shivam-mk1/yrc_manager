@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, PostgresDsn, SecretStr, field_validator
+from pydantic import Field, PostgresDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -32,6 +32,33 @@ class Settings(BaseSettings):
     push_max_attempts: int = Field(default=5, ge=1, le=20)
     push_max_devices: int = Field(default=10, ge=1, le=100)
     device_registration_limit: int = Field(default=20, ge=1, le=100)
+
+    public_media_backend: Literal["disabled", "cloudinary"] = "disabled"
+    cloudinary_folder_mode: Literal["dynamic", "fixed"] = "dynamic"
+    cloudinary_cloud_name: str = Field(default="", validation_alias="CLOUDINARY_CLOUD_NAME")
+    cloudinary_api_key: SecretStr = Field(default="", validation_alias="CLOUDINARY_API_KEY")
+    cloudinary_api_secret: SecretStr = Field(default="", validation_alias="CLOUDINARY_API_SECRET")
+    public_image_max_bytes: int = Field(default=10 * 1024 * 1024, ge=1024, le=25 * 1024 * 1024)
+    requisition_pdf_max_pages: int = Field(default=10, ge=1, le=10)
+    requisition_render_dpi: int = Field(default=200, ge=72, le=300)
+    public_image_max_pixels: int = Field(default=16_000_000, ge=1, le=16_000_000)
+    public_image_max_dimension: int = Field(default=10000, ge=1, le=10000)
+    requisition_render_max_bytes: int = Field(
+        default=50 * 1024 * 1024, ge=1024, le=250 * 1024 * 1024
+    )
+
+    @model_validator(mode="after")
+    def public_media_configuration(self):
+        if self.public_media_backend == "cloudinary":
+            import re
+
+            if (
+                not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", self.cloudinary_cloud_name)
+                or not self.cloudinary_api_key.get_secret_value().strip()
+                or not self.cloudinary_api_secret.get_secret_value().strip()
+            ):
+                raise ValueError("Cloudinary enabled but server credentials are incomplete")
+        return self
 
     report_max_range_days: int = Field(default=366, ge=1, le=3650)
     report_export_limit: int = Field(default=5000, ge=1, le=10000)

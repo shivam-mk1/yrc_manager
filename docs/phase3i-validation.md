@@ -124,3 +124,56 @@ an independently proven write fence,transaction resolution and explicit operator
 confirmation. No automatic orphan cleanup or production destructive restore is claimed.
 See backup-recovery-runbook.md. CI adds a separate database on the same temporary PG16
 service and ensures16-client tools;its execution awaits later authorized commit/push.
+
+## Final backend acceptance follow-up — 2026-12-01
+
+The0013/569-test results above remain historical evidence. The current public-media
+extension has one migration head0015;its final acceptance follow-up is recorded in
+cloudinary-validation.md. Direct connections confirmed PostgreSQL16.15 and the existing
+dedicated role/databases. Strict whole-empty-database migration remains BLOCKED because
+the role lacks CREATEDB,the disposable database is absent,and an authorized host-terminal
+administrator must create it. No existing database was replaced or used as an empty-DB
+substitute. Existing0015 Uvicorn/HTTP200/200/401 passed again;startup against a new empty
+database remains blocked along with that migration gate.
+
+Live Cloudinary checks are also BLOCKED:public media is disabled and all three credential
+fields are empty. The external test adapter is not live-provider evidence. Operations
+documentation contains private configuration and exact administrator commands,including
+safe cleanup only for the disposable database created for that acceptance run. No live
+remote assets were created or deleted. The complete unit/real-PostgreSQL regression
+rerun is recorded in the Cloudinary follow-up without replacing prior evidence.
+
+That rerun completed:203 unit+457 PostgreSQL integration=660 passed,zero failures,
+errors or skips,368.24s. pip check/preflight,Ruff,compilation,OpenAPI/upgrade regressions
+and whitespace passed. All496 known warnings remain visible. Final backend acceptance
+is still pending the whole-empty-DB/live-Cloudinary gates above. Raw log label:
+phase3c-acceptance-complete.log;separate JUnit:cloudinary-acceptance-followup-results.xml,
+both under ignored backend/ci-artifacts. No new remote CI result is claimed.
+
+2026-12-02IST update:the operator provisioned the separate empty database
+yrc_cloudinary_fresh_validation. The documented strict whole-database acceptance now
+PASSED:actual base->0015 migrations,66 tables,427 validated constraints,182 valid
+indexes,154 enabled user triggers,real Uvicorn HTTP200/200/401 and clean shutdown.
+All158 CHECKs and149 foreign keys were checked with zero data violations. This
+supersedes only the whole-empty-DB/startup blocker above. The application role still
+lacks CREATEDB/superuser,no existing database was modified,and the migrated fresh
+database is retained. Full evidence and current acceptance status are in the dated
+cloudinary-validation.md follow-up and ignored
+backend/ci-artifacts/whole-database-20261201T201249Z/. Live Cloudinary remains BLOCKED
+by missing credentials;no live provider calls or new remote CI run occurred.
+
+Later2026-12-02IST live follow-up supersedes that missing-credential blocker:actual
+configured Cloudinary SDK ping,JPEG/PNG/PDF HTTP workflows,ordered two-page200DPI PNG
+delivery,PostgreSQL/request links,donor replacement and controlled transaction safety
+passed. All13 run images were publicly fetched and resource-API verified;all13 exact
+destroy responses were ok with subsequent NotFound. Run-owned schema removed and
+public0015 preserved. Full live evidence and the post-live regression result are in
+cloudinary-validation.md and ignored
+backend/ci-artifacts/live-cloudinary-20261201T202333Z/. No normal validation database
+connection,credential/source/migration change,commit,push or remote CI run occurred.
+
+Post-live official gate:203 unit+457 PostgreSQL=660 passed,zero failures/errors/skips,
+368.47s,496 unsuppressed warnings. pip/preflight,Ruff,compilation and whitespace passed;
+final public0015 counts/definitions/data counts and Git/credentials preservation passed.
+The synthetic local end-to-end Cloudinary acceptance is now PASSED,with production
+operational boundaries and future remote CI kept separate in cloudinary-validation.md.

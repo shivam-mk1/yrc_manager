@@ -962,3 +962,87 @@ DISABLED,not success. Push/OCR/live S3 acceptance is separate. Native privilege 
 key custody,offsite storage,retention,staging isolation and manual production cutover are
 documented in [operator runbook](backup-recovery-runbook.md). Private file reconciliation
 is dry-run/operator-assisted only;negative references never authorize automatic deletion.
+
+## Public Cloudinary requisition pages and donor images (migrations0014/0015)
+
+This section supersedes private-only delivery for NEW Cloudinary-mode requisitions.
+Anyone with a returned public image URL can view it without authentication. Uploads,
+metadata enumeration,patient/contact fields and OCR remain authenticated/scoped. Existing
+private requisitions and donation evidence remain on their original private adapters.
+Configuration,limits and legacy migration are in cloudinary-operations.md.
+
+All paths use /api/v1. No credential/public ID/SDK response is returned. Public image
+URLs are versioned HTTPS Cloudinary URLs;no signed download or public upload credential.
+
+| Method/path | Authorization | Request/response |
+|---|---|---|
+| POST /files/requisition-documents | authenticated active member | Binary PDF/PNG/JPEG,filename query;201 DocumentUpload |
+| GET /files/requisition-documents/{document_id} | uploader or existing request-sensitive access | Document metadata/ordered pages |
+| POST /files/requisitions | authenticated active member | Existing route;DocumentUpload when public provider enabled,typed LegacyUpload for images when disabled;valid PDFs503 without provider |
+| POST /donors/{donor_id}/image | donor.manage + managed domain,active donor | Binary PNG/JPEG,filename and current version query;201 DonorImage |
+| GET /files/{asset_id}/content | existing uploader/request-specific access | Compatibility verified PNG/JPEG stream;legacy PDF409 until conversion |
+
+Document contains document_id,original_filename,original_mime_type,original_size,
+source_sha256,page_count,storage_mode,pages[{page_number,asset_id,url}]. DocumentUpload
+also includes id(first-page compatibility anchor),ocr_extraction_id,ocr_status=QUEUED.
+No source PDF asset is created in Cloudinary mode. All PDF pages become separate PNG
+assets;source SHA256/size describe original upload,asset SHA256/size describe delivered
+verified image bytes. Direct JPEG/PNG images are uploaded unchanged with original MIME,
+size,SHA256 and embedded metadata;only PDFs are rasterized. Page numbers are contiguous from1. Upload is not request creation.
+
+Example response(shape only;URLs depend on configured cloud/random ID):
+
+```json
+{
+  "document_id":"d2ef102a-f947-4d5e-a9e3-08bd5c1add2e",
+  "original_filename":"requisition.pdf",
+  "original_mime_type":"application/pdf",
+  "original_size":12000,
+  "source_sha256":"<64 hex characters>",
+  "page_count":2,
+  "storage_mode":"PUBLIC_IMAGES",
+  "pages":[
+    {"page_number":1,"asset_id":"cd0f95e4-e1cf-4166-a26e-de039fb95e66","url":"https://res.cloudinary.com/<cloud>/image/upload/v1/yrc/requisition-pages/<random-id>.png"},
+    {"page_number":2,"asset_id":"6b9aef2e-d95c-4a2d-a69d-6dba21ee58ca","url":"https://res.cloudinary.com/<cloud>/image/upload/v1/yrc/requisition-pages/<random-id>.png"}
+  ],
+  "id":"cd0f95e4-e1cf-4166-a26e-de039fb95e66",
+  "ocr_extraction_id":"7509a1b8-fcb4-4923-9d0f-5a7551b989a2",
+  "ocr_status":"QUEUED"
+}
+```
+
+POST /requests accepts requisition_document_id instead of requisition_file_id,plus
+existing ocr_extraction_id/domain/reviewed fields. At least one file/document reference
+is mandatory;if both are supplied they must identify that document's first page.
+The server verifies every owned page,matching OCR and one-time request binding. Existing
+file-ID clients work because the server resolves their document from the anchor. Every
+explicit request.create holder may submit;there is no administrative approval state.
+Authorized request detail/create responses include requisition_document_id and nested
+requisition_document with all page URLs;restricted summaries/details do not expose them.
+Legacy PDF documents have LEGACY_PRIVATE mode,unknown page_count and empty pages;their
+original private asset reference remains preserved for operator conversion.
+
+GET /ocr/{id} preserves existing owner scope/fields and adds requisition_document_id,
+page_results[{page_number,status,field_confidence,fields_found,error_code?}]. Every public
+page is processed in order,with shared field validation/confidence rules. Conflicting
+fields require manual input;partial page failure remains recoverable. Raw OCR text/page
+boundaries are never returned by this endpoint.
+
+DonorImage contains donor_id,asset_id,image_url,version,verified_at. Donor directory/detail
+responses add nullable image_asset_id/image_url for the current profile image without
+exposing any additional contact information. Replacement requires the latest donor
+version;two concurrent writes cannot both succeed. Previous image deletion is queued
+transactionally and only attempted after acknowledged commit. A failed/uncertain commit
+retains both images;failed deletion remains retryable. Attributed image history is
+append-only and SQL prevents retired images from being reattached.
+
+Status codes:401 unauthenticated;403 missing donor.manage/request.create;404 missing or
+out-of-scope document/donor;409 duplicate source/reuse/stale version;413 body/render byte
+limit;415 unsupported/mismatched type;422 unsafe/malformed/encrypted/active PDF,image
+pixel/dimension/frame limits or invalid request;503 disabled/unavailable public provider
+or integrity failure. Provider errors/credentials/storage IDs are not included.
+
+Rendering limits are configurable:YRC_REQUISITION_PDF_MAX_PAGES(1..10,default10),
+YRC_REQUISITION_RENDER_DPI(72..300,default200),YRC_PUBLIC_IMAGE_MAX_PIXELS(up to16million)
+and YRC_PUBLIC_IMAGE_MAX_DIMENSION(up to10000 per axis). These bounded settings preserve
+SQL/parser ceilings;body/page/total-byte limits remain configurable as documented.

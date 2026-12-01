@@ -1,4 +1,8 @@
-# Backend handoff — Phases3D–3I
+# Backend handoff — Phases3D–3I (historical snapshot)
+
+This569-test0013 snapshot is preserved. Current public-media extension/head0015 is
+documented in cloudinary-design.md/cloudinary-validation.md;the status below records
+the earlier handoff,not the current working-tree inventory.
 
 All six increments passed sequential local acceptance. Final head0013,174 unit+
 395 PostgreSQL integration=569 passed,zero failed/errors/skipped,309.12s. Fresh isolated
